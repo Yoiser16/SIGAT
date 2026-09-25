@@ -1,0 +1,140 @@
+# SIGAT — Sistema Integral de Gestión de Activos Tecnológicos
+
+Gestión del ciclo de vida de los activos tecnológicos de **Distribuciones Altovalle S.A.S.** (empresa ficticia con fines académicos) con identificación por etiqueta QR.
+Proyecto de Práctica Empresarial — Ingeniería de Sistemas, Uniremington. Autor: Yoiser Stiven Agualimpia Dávila.
+
+> **Estado:** Sprint 1 terminado (base del sistema, roles, registro de activos y migración: HU-01 a HU-09). Los módulos de QR, movimientos, mantenimientos, indicadores y reportes llegan en los sprints 2 a 5.
+
+Todos los comandos de este documento son para **PowerShell en Windows** (terminal integrada de VS Code). **No se usa Docker.**
+
+---
+
+## 1. Requisitos
+
+| Programa | Versión | Cómo verificar |
+|---|---|---|
+| Node.js | 22 o 24 LTS (probado también en 26) | `node --version` |
+| npm | 10 o superior | `npm --version` |
+| Git | cualquiera reciente | `git --version` |
+| PostgreSQL | 16 o superior (probado en 18) | ver §2 |
+
+Si falta Node.js: `winget install OpenJS.NodeJS.LTS`. Si falta Git: `winget install Git.Git`. Cierre y vuelva a abrir VS Code después de instalar.
+
+## 2. Instalar PostgreSQL en Windows
+
+1. Descargue el instalador oficial de <https://www.postgresql.org/download/windows/> (enlace *Download the installer*, de EDB) y ejecútelo.
+2. Deje marcados los componentes **PostgreSQL Server**, **pgAdmin 4** y **Command Line Tools**. Stack Builder no es necesario.
+3. Defina la **contraseña del usuario `postgres`** y anótela: la usará en el archivo `.env`.
+4. Puerto: **5432** (el predeterminado). Configuración regional: la predeterminada o *Spanish, Colombia*.
+5. Al terminar, verifique que el servicio esté corriendo:
+   ```powershell
+   Get-Service postgresql*
+   ```
+   Debe aparecer con estado `Running`. Si no: `Start-Service postgresql-x64-18` (cambie `18` por su versión).
+6. **(Opcional) Agregar `psql` al PATH** para usarlo desde cualquier terminal. SIGAT no lo necesita, porque crea las bases con Node:
+   ```powershell
+   [Environment]::SetEnvironmentVariable('Path', $env:Path + ';C:\Program Files\PostgreSQL\18\bin', 'User')
+   ```
+   Cierre y vuelva a abrir la terminal, y pruebe con `psql --version`.
+
+No hace falta crear las bases `sigat` y `sigat_test` a mano: `npm run db:setup` las crea. Si prefiere hacerlo en pgAdmin: clic derecho en *Databases* → *Create* → *Database…* → nombre `sigat` (repita con `sigat_test`).
+
+## 3. Instalación del proyecto
+
+```powershell
+cd C:\Users\DELL\SIGAT          # carpeta del proyecto
+npm install                     # instala backend y frontend (puede tardar varios minutos)
+Copy-Item backend\.env.example backend\.env
+notepad backend\.env            # reemplace CAMBIAR por la contraseña de postgres y cambie JWT_SECRETO
+npm run db:setup                # crea sigat y sigat_test, aplica migraciones y carga la semilla
+```
+
+`npm run db:setup` deja la base con 4 sedes, 11 áreas, 8 categorías, 280 colaboradores, 5 usuarios de demostración, 2 proveedores, 2 contratos y las líneas base del diagnóstico. **No carga activos**: estos entran con la importación del inventario heredado (§5), igual que ocurriría en la empresa.
+
+## 4. Ejecutar en desarrollo
+
+```powershell
+npm run dev
+```
+
+- Aplicación: <http://localhost:5173>
+- API: <http://localhost:3000/api> (el frontend la usa por medio del proxy `/api`, por el mismo origen)
+- Documentación de la API (Swagger): <http://localhost:3000/api/docs>
+
+Para detener, presione `Ctrl + C` en la terminal.
+
+### Usuarios de demostración
+
+Contraseña inicial de todos: **`Altovalle2026*`** (variable `CONTRASENA_DEMO`). En desarrollo no se exige cambiarla; en producción sí.
+
+| Correo | Rol |
+|---|---|
+| admin@altovalle.co | Administrador |
+| coordinador.ti@altovalle.co | Coordinador de TI |
+| tecnico1@altovalle.co | Técnico de soporte |
+| tecnico2@altovalle.co | Técnico de soporte |
+| contabilidad@altovalle.co | Consulta |
+
+## 5. Inventario heredado y migración
+
+El archivo `data/legacy/inventario_ti_2025.xlsx` simula la hoja de cálculo que la empresa usaba antes de SIGAT: 445 filas (436 activos más 9 duplicados), 23 series incompletas y datos escritos de muchas formas. Es determinista y ya viene en el repositorio. Para regenerarlo:
+
+```powershell
+npm run legacy:generar
+```
+
+Para migrarlo: inicie sesión como técnico, coordinador o administrador → **Importar inventario** → cargue el archivo → revise el análisis → **Confirmar**. Resultado esperado: 445 leídas, 9 duplicadas descartadas, 436 importadas, 23 marcadas para revisión.
+
+Solo para demostraciones rápidas, sin pasar por el asistente, se pueden cargar los 436 activos directamente (requiere una base sin activos):
+
+```powershell
+npm run seed:demo
+```
+
+### Volver a empezar con una base limpia
+
+```powershell
+cd backend
+npx prisma migrate reset --force     # BORRA la base sigat y vuelve a aplicar las migraciones
+npx tsx --env-file=.env prisma/seed.ts
+cd ..
+```
+
+## 6. Pruebas
+
+```powershell
+npm test                             # backend (Vitest + Supertest sobre sigat_test) y frontend (Vitest)
+npx playwright install chromium      # solo la primera vez (descarga el navegador de pruebas)
+npm run test:e2e                     # extremo a extremo (Playwright)
+npm run lint                         # ESLint
+```
+
+- Las pruebas del backend y las E2E usan **solo la base `sigat_test`**, que se vacía y se vuelve a sembrar en cada ejecución. Nunca tocan `sigat`.
+- Las E2E levantan su propia API (puerto 3100) y su propio frontend (puerto 5174): pueden correr aunque `npm run dev` esté abierto. Guardan capturas en `docs/capturas/`.
+- Resultados detallados: `docs/casos-de-prueba.md`.
+
+## 7. Probar desde el celular (cámara)
+
+*Se documenta con detalle en el Sprint 2, cuando se construyan el escáner QR y la PWA.* En resumen: los navegadores solo permiten usar la cámara con HTTPS. Opción A: certificado local con `mkcert` y `vite --host`. Opción B, más sencilla: túnel con `cloudflared` (`winget install Cloudflare.cloudflared`).
+
+## 8. Copia de seguridad y restauración
+
+*Se implementa y documenta en un sprint posterior (RNF-04):* script de Node que ejecuta `pg_dump` y copia `storage/`, programado con el Programador de tareas de Windows.
+
+## 9. Estructura del repositorio
+
+```
+backend/    API REST (Express + Prisma). Ver docs/manual-tecnico.md
+frontend/   Aplicación web React (escritorio /admin; campo /campo desde el Sprint 2)
+data/       Archivo heredado generado
+docs/       Manuales, casos de prueba, registro de desarrollo y capturas
+storage/    Archivos generados por el sistema (no se versiona)
+```
+
+## 10. Documentación
+
+- `docs/manual-usuario.md`: uso por rol.
+- `docs/manual-tecnico.md`: arquitectura, modelo de datos, seguridad y decisiones.
+- `docs/casos-de-prueba.md`: casos de prueba con los resultados de la 1.ª ejecución.
+- `docs/registro-desarrollo.md`: avance por sprint, métricas y dificultades.
+- `SIGAT_SPEC.md`: especificación (fuente de verdad).
