@@ -1,0 +1,14 @@
+node_modules/
+dist/
+coverage/
+.env
+.env.test
+.env.local
+storage/*
+!storage/.gitkeep
+backend/src/generated/
+frontend/dev-dist/
+playwright-report/
+test-results/
+*.log
+.DS_Store

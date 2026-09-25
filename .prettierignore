@@ -1,0 +1,11 @@
+node_modules
+dist
+coverage
+storage
+data
+backend/src/generated
+backend/prisma/migrations
+frontend/dev-dist
+playwright-report
+test-results
+*.md
