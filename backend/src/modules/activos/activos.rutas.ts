@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { EstadoActivo, Propiedad, type Prisma } from '../../generated/prisma/client.js';
 import { ErrorApp, conflicto, noEncontrado, solicitudInvalida } from '../../shared/errores.js';
 import { prisma } from '../../shared/prisma.js';
+import { extraerCodigo } from '../../shared/qr.js';
 import { requierePermiso, requiereSesion } from '../../shared/sesion.js';
 import {
   booleanoQuery,
@@ -19,13 +20,14 @@ import {
   reservarCodigos,
   validarUbicacion,
 } from './activos.servicio.js';
+import { obtenerHojaDeVida } from './hoja-de-vida.servicio.js';
 
 export const rutasActivos = Router();
 rutasActivos.use(requiereSesion);
 
 // ─────────── HU-07: listado con filtros y búsqueda ───────────
 
-const esquemaFiltros = paginacion.extend({
+export const esquemaFiltros = paginacion.extend({
   q: z.string().trim().optional(),
   sedeId: uuid.optional(),
   areaId: uuid.optional(),
@@ -82,6 +84,21 @@ rutasActivos.get('/', requierePermiso('activos:ver'), async (req, res) => {
     prisma.activo.count({ where }),
   ]);
   res.json({ datos, total, pagina: f.pagina, tamano: f.tamano });
+});
+
+// HU-13: búsqueda exacta por código (escaneado o digitado a mano).
+rutasActivos.get('/codigo/:codigo', requierePermiso('activos:ver'), async (req, res) => {
+  const codigo = extraerCodigo(String(req.params.codigo));
+  if (!codigo) throw solicitudInvalida('El código debe tener el formato ALT-XXX-0000.');
+  const activo = await prisma.activo.findUnique({ where: { codigo }, include: incluirActivo });
+  if (!activo) throw noEncontrado(`No existe ningún activo con el código ${codigo}.`);
+  res.json(activo);
+});
+
+// HU-14: hoja de vida. Acepta el id o el código, para abrirla en una sola
+// solicitud justo después de escanear (RNF-03).
+rutasActivos.get('/:referencia/hoja-de-vida', requierePermiso('activos:ver'), async (req, res) => {
+  res.json(await obtenerHojaDeVida(String(req.params.referencia)));
 });
 
 rutasActivos.get('/:id', requierePermiso('activos:ver'), async (req, res) => {

@@ -44,13 +44,16 @@ export function formatearFecha(valor: string | null | undefined): string {
   return `${d}/${m}/${a}`;
 }
 
+// Crear un formateador de Intl es costoso: se crea una sola vez y se reutiliza (RNF-03).
+const fechaHora = new Intl.DateTimeFormat('es-CO', {
+  dateStyle: 'medium',
+  timeStyle: 'short',
+  timeZone: 'America/Bogota',
+});
+
 export function formatearFechaHora(valor: string | null | undefined): string {
   if (!valor) return '—';
-  return new Intl.DateTimeFormat('es-CO', {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-    timeZone: 'America/Bogota',
-  }).format(new Date(valor));
+  return fechaHora.format(new Date(valor));
 }
 
 export function nombreCompleto(

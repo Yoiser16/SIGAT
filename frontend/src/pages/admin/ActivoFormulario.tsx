@@ -129,6 +129,7 @@ export default function ActivoFormulario() {
     },
     onSuccess: (activo) => {
       cliente.invalidateQueries({ queryKey: ['activos'] });
+      cliente.invalidateQueries({ queryKey: ['hoja-de-vida'] });
       cliente.setQueryData(['activo', activo.id], activo);
       navegar(`/admin/activos/${activo.id}`, {
         state: {
