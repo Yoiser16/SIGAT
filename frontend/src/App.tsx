@@ -1,22 +1,37 @@
-import type { ReactNode } from 'react';
+import { lazy, Suspense, type ReactNode } from 'react';
 import { Navigate, Route, Routes } from 'react-router';
 import type { Permiso } from './api/tipos';
 import { Plantilla } from './components/Plantilla';
 import { RutaProtegida } from './components/RutaProtegida';
+import { Cargando } from './components/ui';
+import { esMovil } from './lib/dispositivo';
 import CambiarContrasena from './pages/CambiarContrasena';
 import Login from './pages/Login';
-import ActivoDetalle from './pages/admin/ActivoDetalle';
-import ActivoFormulario from './pages/admin/ActivoFormulario';
-import Activos from './pages/admin/Activos';
-import Categorias from './pages/admin/Categorias';
-import Colaboradores from './pages/admin/Colaboradores';
-import Importar from './pages/admin/Importar';
-import Inicio from './pages/admin/Inicio';
-import Sedes from './pages/admin/Sedes';
-import Usuarios from './pages/admin/Usuarios';
+import RedireccionEtiqueta from './pages/RedireccionEtiqueta';
+import { PlantillaCampo } from './pages/campo/PlantillaCampo';
+
+// Cada pantalla se descarga solo cuando se abre: el celular no carga las pantallas de
+// escritorio y la aplicación abre más rápido con red móvil (RNF-03).
+const ActivoDetalle = lazy(() => import('./pages/admin/ActivoDetalle'));
+const ActivoFormulario = lazy(() => import('./pages/admin/ActivoFormulario'));
+const Activos = lazy(() => import('./pages/admin/Activos'));
+const Categorias = lazy(() => import('./pages/admin/Categorias'));
+const Colaboradores = lazy(() => import('./pages/admin/Colaboradores'));
+const Importar = lazy(() => import('./pages/admin/Importar'));
+const Inicio = lazy(() => import('./pages/admin/Inicio'));
+const Sedes = lazy(() => import('./pages/admin/Sedes'));
+const Usuarios = lazy(() => import('./pages/admin/Usuarios'));
+const VerificacionDetalle = lazy(() => import('./pages/admin/VerificacionDetalle'));
+const Verificaciones = lazy(() => import('./pages/admin/Verificaciones'));
+const Escanear = lazy(() => import('./pages/campo/Escanear'));
+const HojaDeVidaMovil = lazy(() => import('./pages/campo/HojaDeVidaMovil'));
+const InicioCampo = lazy(() => import('./pages/campo/InicioCampo'));
+const VerificacionCampo = lazy(() => import('./pages/campo/VerificacionCampo'));
 
 const con = (permiso: Permiso, pagina: ReactNode) => (
-  <RutaProtegida permiso={permiso}>{pagina}</RutaProtegida>
+  <RutaProtegida permiso={permiso}>
+    <Suspense fallback={<Cargando />}>{pagina}</Suspense>
+  </RutaProtegida>
 );
 
 export default function App() {
@@ -24,6 +39,11 @@ export default function App() {
     <Routes>
       <Route path="/login" element={<Login />} />
       <Route path="/cambiar-contrasena" element={<CambiarContrasena />} />
+
+      {/* URL impresa en el QR de las etiquetas */}
+      <Route path="/a/:codigo" element={con('activos:ver', <RedireccionEtiqueta />)} />
+
+      {/* Escritorio */}
       <Route
         path="/admin"
         element={
@@ -32,19 +52,55 @@ export default function App() {
           </RutaProtegida>
         }
       >
-        <Route index element={<Inicio />} />
+        <Route
+          index
+          element={
+            <Suspense fallback={<Cargando />}>
+              <Inicio />
+            </Suspense>
+          }
+        />
         <Route path="activos" element={con('activos:ver', <Activos />)} />
         <Route path="activos/nuevo" element={con('activos:editar', <ActivoFormulario />)} />
         <Route path="activos/:id" element={con('activos:ver', <ActivoDetalle />)} />
         <Route path="activos/:id/editar" element={con('activos:editar', <ActivoFormulario />)} />
         <Route path="importar" element={con('activos:editar', <Importar />)} />
+        <Route path="verificaciones" element={con('tablero:ver', <Verificaciones />)} />
+        <Route path="verificaciones/:id" element={con('tablero:ver', <VerificacionDetalle />)} />
         <Route path="sedes" element={con('catalogos:ver', <Sedes />)} />
         <Route path="colaboradores" element={con('catalogos:ver', <Colaboradores />)} />
         <Route path="categorias" element={con('catalogos:ver', <Categorias />)} />
         <Route path="usuarios" element={con('usuarios:gestionar', <Usuarios />)} />
         <Route path="*" element={<Navigate to="/admin" replace />} />
       </Route>
-      <Route path="*" element={<Navigate to="/admin" replace />} />
+
+      {/* Campo (celular, PWA) */}
+      <Route
+        path="/campo"
+        element={
+          <RutaProtegida>
+            <PlantillaCampo />
+          </RutaProtegida>
+        }
+      >
+        <Route
+          index
+          element={
+            <Suspense fallback={<Cargando />}>
+              <InicioCampo />
+            </Suspense>
+          }
+        />
+        <Route path="escanear" element={con('activos:ver', <Escanear />)} />
+        <Route path="activo/:codigo" element={con('activos:ver', <HojaDeVidaMovil />)} />
+        <Route
+          path="verificacion/:id"
+          element={con('verificaciones:ejecutar', <VerificacionCampo />)}
+        />
+        <Route path="*" element={<Navigate to="/campo" replace />} />
+      </Route>
+
+      <Route path="*" element={<Navigate to={esMovil() ? '/campo' : '/admin'} replace />} />
     </Routes>
   );
 }

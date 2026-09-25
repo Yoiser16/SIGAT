@@ -3,10 +3,15 @@ import { Navigate, useNavigate, useSearchParams } from 'react-router';
 import { ErrorApi } from '../api/cliente';
 import { Aviso, Boton, Campo } from '../components/ui';
 import { useSesion } from '../hooks/useSesion';
+import { esMovil } from '../lib/dispositivo';
 
 /** Solo se permite volver a rutas internas (evita redirecciones a otros sitios). */
 function destinoSeguro(volver: string | null) {
-  return volver && volver.startsWith('/') && !volver.startsWith('//') ? volver : '/admin';
+  return volver && volver.startsWith('/') && !volver.startsWith('//')
+    ? volver
+    : esMovil()
+      ? '/campo'
+      : '/admin';
 }
 
 // HU-01: inicio de sesión con correo y contraseña.
