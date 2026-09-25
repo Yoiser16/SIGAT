@@ -35,6 +35,18 @@ enum Propiedad {
   ARRENDADO
 }
 
+enum EstadoSesion {
+  ABIERTA
+  CERRADA
+}
+
+enum ResultadoLectura {
+  ENCONTRADO
+  ENCONTRADO_CON_DIFERENCIA
+  OTRA_SEDE
+  NO_REGISTRADO
+}
+
 // ───────────── Catálogos ─────────────
 
 model Sede {
@@ -47,9 +59,10 @@ model Sede {
   creadoEn      DateTime @default(now())
   actualizadoEn DateTime @updatedAt
 
-  areas       Area[]
-  activos     Activo[]
-  lineasBase  LineaBase[]
+  areas          Area[]
+  activos        Activo[]
+  lineasBase     LineaBase[]
+  verificaciones SesionVerificacion[]
 }
 
 model Area {
@@ -79,9 +92,9 @@ model Colaborador {
   creadoEn      DateTime @default(now())
   actualizadoEn DateTime @updatedAt
 
-  area            Area     @relation(fields: [areaId], references: [id])
-  usuario         Usuario?
-  activosACargo   Activo[]
+  area          Area     @relation(fields: [areaId], references: [id])
+  usuario       Usuario?
+  activosACargo Activo[]
 
   @@index([apellidos, nombres])
 }
@@ -99,8 +112,11 @@ model Usuario {
   creadoEn              DateTime  @default(now())
   actualizadoEn         DateTime  @updatedAt
 
-  colaborador Colaborador       @relation(fields: [colaboradorId], references: [id])
-  eventos     EventoAuditoria[]
+  colaborador          Colaborador           @relation(fields: [colaboradorId], references: [id])
+  eventos              EventoAuditoria[]
+  sesionesCreadas      SesionVerificacion[]  @relation("CreadorVerificacion")
+  sesionesParticipante SesionVerificacion[]  @relation("ParticipantesVerificacion")
+  lecturas             LecturaVerificacion[]
 }
 
 model Categoria {
@@ -144,6 +160,8 @@ model Activo {
   sede        Sede                   @relation(fields: [sedeId], references: [id])
   area        Area?                  @relation(fields: [areaId], references: [id])
   responsable Colaborador?           @relation(fields: [responsableId], references: [id])
+  lecturas    LecturaVerificacion[]
+  esperadoEn  EsperadoVerificacion[]
 
   // Índices exigidos por RNF-03 (codigo y serie ya son únicos, lo que crea su índice)
   @@index([sedeId])
@@ -222,4 +240,78 @@ model LineaBase {
   sede Sede? @relation(fields: [sedeId], references: [id])
 
   @@index([indicador])
+}
+
+// ───────────── Configuración ─────────────
+// Parámetros clave/valor (URL pública, márgenes de etiquetas; en sprints siguientes:
+// tolerancias y alertas). Su pantalla de edición es la HU-39 (Sprint 5).
+
+model Parametro {
+  id            String   @id @default(uuid()) @db.Uuid
+  clave         String   @unique
+  valor         Json
+  descripcion   String
+  creadoEn      DateTime @default(now())
+  actualizadoEn DateTime @updatedAt
+}
+
+// ───────────── Verificación de inventario (RF-07) ─────────────
+
+model SesionVerificacion {
+  id                 String       @id @default(uuid()) @db.Uuid
+  sedeId             String       @db.Uuid
+  estado             EstadoSesion @default(ABIERTA)
+  inicio             DateTime     @default(now())
+  fin                DateTime?
+  creadaPorId        String       @db.Uuid
+  // Totales: se calculan al cerrar la sesión (§5.7).
+  totalEsperados     Int          @default(0)
+  totalEncontrados   Int          @default(0)
+  totalConDiferencia Int          @default(0)
+  totalFaltantes     Int          @default(0)
+  totalOtraSede      Int          @default(0)
+  totalNoRegistrados Int          @default(0)
+  indiceDiscrepancia Decimal?     @db.Decimal(6, 2)
+  horasTecnico       Decimal?     @db.Decimal(8, 2)
+  creadoEn           DateTime     @default(now())
+  actualizadoEn      DateTime     @updatedAt
+
+  sede          Sede                   @relation(fields: [sedeId], references: [id])
+  creadaPor     Usuario                @relation("CreadorVerificacion", fields: [creadaPorId], references: [id])
+  participantes Usuario[]              @relation("ParticipantesVerificacion")
+  lecturas      LecturaVerificacion[]
+  esperados     EsperadoVerificacion[]
+
+  @@index([sedeId, estado])
+}
+
+/// Lista de activos esperados, congelada al abrir la sesión (§5.7).
+model EsperadoVerificacion {
+  sesionId String @db.Uuid
+  activoId String @db.Uuid
+
+  sesion SesionVerificacion @relation(fields: [sesionId], references: [id], onDelete: Cascade)
+  activo Activo             @relation(fields: [activoId], references: [id])
+
+  @@id([sesionId, activoId])
+}
+
+model LecturaVerificacion {
+  id                String           @id @default(uuid()) @db.Uuid
+  sesionId          String           @db.Uuid
+  codigoLeido       String
+  activoId          String?          @db.Uuid
+  resultado         ResultadoLectura
+  detalleDiferencia String?
+  leidoPorId        String           @db.Uuid
+  fecha             DateTime         @default(now())
+  creadoEn          DateTime         @default(now())
+  actualizadoEn     DateTime         @updatedAt
+
+  sesion   SesionVerificacion @relation(fields: [sesionId], references: [id])
+  activo   Activo?            @relation(fields: [activoId], references: [id])
+  leidoPor Usuario            @relation(fields: [leidoPorId], references: [id])
+
+  @@unique([sesionId, codigoLeido])
+  @@index([activoId])
 }

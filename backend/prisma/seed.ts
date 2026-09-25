@@ -7,6 +7,7 @@
 import { fileURLToPath } from 'node:url';
 import { cifrar } from '../src/modules/auth/contrasena.js';
 import type { Rol } from '../src/generated/prisma/client.js';
+import { parametrosIniciales } from '../src/shared/parametros.js';
 import type { ClientePrisma } from '../src/shared/prisma.js';
 import {
   AREAS,
@@ -138,6 +139,12 @@ export async function ejecutarSemilla(
     });
   }
   log(`✔ ${LINEAS_BASE.length} líneas base`);
+
+  // Parámetros de configuración (solo se crean si no existen).
+  for (const p of parametrosIniciales()) {
+    await prisma.parametro.upsert({ where: { clave: p.clave }, update: {}, create: p });
+  }
+  log(`✔ ${parametrosIniciales().length} parámetros`);
 }
 
 // Ejecución directa: npx tsx prisma/seed.ts
