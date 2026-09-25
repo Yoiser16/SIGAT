@@ -1,0 +1,77 @@
+/**
+ * Cliente HTTP de la API. La sesión viaja en una cookie httpOnly que el navegador
+ * envía solo (credentials: 'same-origin'); el frontend nunca ve el token.
+ */
+
+export interface DetalleError {
+  campo: string;
+  mensaje: string;
+}
+
+export class ErrorApi extends Error {
+  constructor(
+    public estado: number,
+    public codigo: string,
+    mensaje: string,
+    public detalles?: unknown,
+  ) {
+    super(mensaje);
+  }
+
+  /** Errores de validación agrupados por campo, para mostrarlos junto a cada input. */
+  get porCampo(): Record<string, string> {
+    if (!Array.isArray(this.detalles)) return {};
+    return Object.fromEntries((this.detalles as DetalleError[]).map((d) => [d.campo, d.mensaje]));
+  }
+}
+
+type Parametros = Record<string, string | number | boolean | null | undefined>;
+
+export function conParametros(ruta: string, parametros?: Parametros): string {
+  if (!parametros) return ruta;
+  const q = new URLSearchParams();
+  for (const [k, v] of Object.entries(parametros)) {
+    if (v !== undefined && v !== null && v !== '') q.set(k, String(v));
+  }
+  const s = q.toString();
+  return s ? `${ruta}?${s}` : ruta;
+}
+
+async function solicitar<T>(metodo: string, ruta: string, cuerpo?: unknown): Promise<T> {
+  const esFormulario = cuerpo instanceof FormData;
+  let res: Response;
+  try {
+    res = await fetch(`/api${ruta}`, {
+      method: metodo,
+      credentials: 'same-origin',
+      headers: cuerpo && !esFormulario ? { 'Content-Type': 'application/json' } : undefined,
+      body: cuerpo ? (esFormulario ? cuerpo : JSON.stringify(cuerpo)) : undefined,
+    });
+  } catch {
+    throw new ErrorApi(
+      0,
+      'SIN_CONEXION',
+      'No hay conexión con el servidor. Verifique su red e intente de nuevo.',
+    );
+  }
+
+  if (res.status === 204) return undefined as T;
+  const datos = await res.json().catch(() => null);
+  if (!res.ok) {
+    const e = datos?.error;
+    throw new ErrorApi(
+      res.status,
+      e?.codigo ?? 'ERROR',
+      e?.mensaje ?? 'Ocurrió un error inesperado.',
+      e?.detalles,
+    );
+  }
+  return datos as T;
+}
+
+export const api = {
+  get: <T>(ruta: string, parametros?: Parametros) =>
+    solicitar<T>('GET', conParametros(ruta, parametros)),
+  post: <T>(ruta: string, cuerpo?: unknown) => solicitar<T>('POST', ruta, cuerpo ?? {}),
+  patch: <T>(ruta: string, cuerpo: unknown) => solicitar<T>('PATCH', ruta, cuerpo),
+};
