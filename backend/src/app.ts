@@ -1,0 +1,56 @@
+import cookieParser from 'cookie-parser';
+import express from 'express';
+import helmet from 'helmet';
+import swaggerUi from 'swagger-ui-express';
+import { rutasActivos } from './modules/activos/activos.rutas.js';
+import { rutasImportacion } from './modules/activos/importacion.rutas.js';
+import { rutasAuth } from './modules/auth/auth.rutas.js';
+import { rutasUsuarios } from './modules/auth/usuarios.rutas.js';
+import { rutasAreas } from './modules/catalogos/areas.rutas.js';
+import { rutasCategorias } from './modules/catalogos/categorias.rutas.js';
+import { rutasColaboradores } from './modules/catalogos/colaboradores.rutas.js';
+import { rutasSedes } from './modules/catalogos/sedes.rutas.js';
+import { manejadorErrores, rutaNoEncontrada } from './shared/errores.js';
+import { documentoOpenApi } from './shared/openapi.js';
+
+export function crearApp() {
+  const app = express();
+
+  // Detrás del proxy de Vite o de un túnel, la IP real llega en X-Forwarded-For.
+  app.set('trust proxy', 'loopback');
+  app.disable('x-powered-by');
+
+  // Cabeceras de seguridad (RNF-01).
+  app.use(helmet());
+  app.use(express.json({ limit: '2mb' }));
+  app.use(cookieParser());
+
+  const api = express.Router();
+  api.get('/salud', (_req, res) => {
+    res.json({ estado: 'ok', servicio: 'SIGAT API' });
+  });
+  api.use('/auth', rutasAuth);
+  api.use('/usuarios', rutasUsuarios);
+  api.use('/sedes', rutasSedes);
+  api.use('/areas', rutasAreas);
+  api.use('/colaboradores', rutasColaboradores);
+  api.use('/categorias', rutasCategorias);
+  api.use('/activos', rutasActivos);
+  api.use('/importacion', rutasImportacion);
+
+  // Documentación OpenAPI (RNF-06). Swagger UI necesita estilos y scripts en línea.
+  api.use(
+    '/docs',
+    helmet({ contentSecurityPolicy: false }),
+    swaggerUi.serve,
+    swaggerUi.setup(documentoOpenApi, { customSiteTitle: 'SIGAT — API' }),
+  );
+  api.get('/openapi.json', (_req, res) => {
+    res.json(documentoOpenApi);
+  });
+
+  api.use(rutaNoEncontrada);
+  app.use('/api', api);
+  app.use(manejadorErrores);
+  return app;
+}
