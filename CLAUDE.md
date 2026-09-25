@@ -21,6 +21,10 @@ Sistema Integral de Gestión de Activos Tecnológicos con identificación QR (Di
 - Los scripts deben ser multiplataforma: scripts de npm o Node/TS. No usar `.sh`, `rm -rf` ni `export`. Usar `cross-env` y `path.join`.
 - La red de npm es lenta (la instalación completa tardó 26 min): evitar reinstalar sin necesidad.
 - En PowerShell 5.1, `Set-Content`/`Get-Content` dañan el UTF-8: editar archivos con las herramientas de edición, no con PowerShell.
+- En bash, un texto con comillas invertidas (`) dentro de `node -e "..."` se ejecuta como comando: escribir ese contenido con la herramienta Write, nunca con heredocs ni `-e`.
+- No modificar archivos del proyecto mientras corren las pruebas E2E: leen `package.json` y el código al arrancar sus servidores.
+- El equipo es lento cuando está cargado: las E2E completas tardan de 10 a 15 min; lanzarlas en segundo plano.
+- Al detener una tarea en segundo plano, verificar que no queden procesos `node` huérfanos consumiendo CPU.
 - **Reiniciar la base de desarrollo `sigat` requiere la autorización explícita del usuario cada vez** (Prisma lo exige).
 
 ## Stack (§2, obligatorio)
@@ -28,7 +32,10 @@ Sistema Integral de Gestión de Activos Tecnológicos con identificación QR (Di
 - Backend: Node + **Express 5** + TypeScript (ESM, `module: NodeNext`, imports con `.js`), **Prisma 7** con `@prisma/adapter-pg` (cliente generado en `backend/src/generated/prisma`, configuración en `backend/prisma.config.ts`), zod 4 (mensajes en español), bcrypt (costo 12; mínimo 10), JWT en cookie `sigat_sesion` httpOnly + secure + sameSite=strict, helmet, multer, exceljs, swagger-ui-express (`/api/docs`).
 - Frontend: **React 18** + Vite 7 + TypeScript, React Router 7 (`react-router`), TanStack Query 5, Tailwind CSS 4 (`@tailwindcss/vite`).
 - Pruebas: Vitest + Supertest (backend, base `sigat_test`), Vitest + Testing Library + happy-dom (frontend), Playwright (E2E, puertos propios 3100/5174 contra `sigat_test`).
-- Pendiente por sprint: qrcode (nivel Q), pdfkit, nodemailer + Mailpit, node-cron (`America/Bogota`), vite-plugin-pwa, html5-qrcode, signature_pad, recharts.
+- En uso desde el Sprint 2: qrcode (nivel Q), pdfkit, html5-qrcode (carga diferida), vite-plugin-pwa.
+- Pendiente por sprint: nodemailer + Mailpit, node-cron (`America/Bogota`), signature_pad, recharts.
+- Parámetros de configuración en la tabla `Parametro` (`src/shared/parametros.ts`); se consultan o cambian con `npm run parametro -- CLAVE valor`.
+- Rendimiento (RNF-03): la hoja de vida se precarga al leer el código (`useAbrirHojaDeVida`) y las pantallas se cargan de forma diferida (`React.lazy`). La prueba E2E-07 mide con el reloj de la página y el perfil «Fast 4G».
 
 ## Estructura
 
@@ -73,5 +80,6 @@ cd backend ; npx prisma migrate dev --name <nombre>   # nueva migración
 
 ## Estado
 
-- Sprint 1 (HU-01 a HU-09): terminado el 2026-09-25 y **pendiente de aprobación del usuario**. Ver `docs/registro-desarrollo.md`.
-- Siguiente: Sprint 2 (HU-10 a HU-17: etiquetas QR, escaneo, hoja de vida, PWA y verificación).
+- Sprint 1 (HU-01 a HU-09): terminado y **aprobado** por el usuario el 2026-09-25.
+- Sprint 2 (HU-10 a HU-17): terminado el 2026-09-25 y **pendiente de aprobación del usuario**. Ver `docs/registro-desarrollo.md`.
+- Siguiente: Sprint 3 (HU-18 a HU-25: asignaciones, actas firmadas en PDF, devoluciones, traslados y bajas).

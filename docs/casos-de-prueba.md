@@ -106,6 +106,71 @@ Casos por HU: HU-01: 16 · HU-02: 9 · HU-03: 4 · HU-04: 5 · HU-05: 3 · HU-06
 
 ---
 
-## Mediciones de rendimiento (RNF-03)
+### Mediciones de rendimiento (RNF-03)
 
-No aplica en el Sprint 1: la hoja de vida y el escaneo se construyen en el Sprint 2, donde se medirá el tiempo de carga con la simulación «Fast 4G» de Chrome DevTools.
+No aplica en el Sprint 1: la hoja de vida y el escaneo se construyen en el Sprint 2 (ver más abajo).
+
+---
+
+## Sprint 2 — Etiquetas QR, escaneo, hoja de vida y verificación
+
+Ejecución: 25/09/2026. Mismo entorno del Sprint 1. Las pruebas E2E se ejecutan sobre la compilación de producción del frontend (`vite build` + `preview`).
+
+### Resumen
+
+| Conjunto | Casos nuevos | Aprobados en 1.ª ejecución | Fallidos en 1.ª ejecución | Aprobados al cierre |
+|---|---:|---:|---:|---:|
+| Backend (Vitest + Supertest) | 19 | 19 | 0 | 19 |
+| Frontend (Vitest) | 3 | 3 | 0 | 3 |
+| Extremo a extremo (Playwright) | 5 | 2 | 3 (1 de ellos no llegó a ejecutarse) | 5 |
+| **Total del Sprint 2** | **27** | **24 (88,9 %)** | **3 (11,1 %)** | **27 (100 %)** |
+
+**Regresión (casos del Sprint 1 durante el Sprint 2):** fallaron dos veces, ambas por defectos de las pruebas y no de la aplicación. (1) **CP-18** exigía exactamente 7 áreas en Itagüí, pero CP-44 crea un área ahí; al cambiar el orden de ejecución de los archivos, falló. Ahora verifica las áreas de la semilla por nombre. (2) **E2E-01** esperaba el primer inicio de sesión solo 15 s; con el equipo cargado, justo después de arrancar el servidor, tardó 7,6 s en responder y ~12 s en mostrar la página siguiente. La espera subió a 45 s. Total acumulado al cierre: **93 casos, 93 aprobados**.
+
+Casos por HU: HU-10: 2 · HU-11: 5 · HU-12: 2 · HU-13: 3 · HU-14: 8 · HU-15: 1 · HU-16: 5 · HU-17: 5. Un caso puede cubrir varias HU; la lógica base de HU-10 también se probó en el Sprint 1 (CP-29 y CP-33).
+
+### Backend
+
+| ID | HU | Descripción | Datos | Resultado esperado | Resultado 1.ª ejecución | Corrección aplicada | Resultado final |
+|---|---|---|---|---|---|---|---|
+| CP-63 | HU-10 | Trigger de código inmutable | UPDATE directo por SQL y por Prisma | Excepción «inmutable»; otros campos sí se actualizan | Aprobado | — | Aprobado |
+| CP-64 | HU-10 | Códigos no reutilizados | Categoría RES | Sin repetidos; ninguno supera el consecutivo | Aprobado | — | Aprobado |
+| CP-65 | HU-11 | Contenido y nivel del QR | URL con «/» final; código en minúsculas; URL ajena | `https://…/a/ALT-TAB-0042`, nivel Q; se extrae el código; URL ajena → nulo | Aprobado | — | Aprobado |
+| CP-66 | HU-11 | Etiqueta de un activo | 1 activo | PDF de 1 hoja carta (612 × 792), nombre `etiqueta-ALT-RES-xxxx.pdf` | Aprobado | — | Aprobado |
+| CP-67 | HU-11 | Lote y casilla inicial | 31 activos por filtro; 30 por ids; 30 desde la casilla 2 | 2 hojas; 1 hoja; 2 hojas | Aprobado | — | Aprobado |
+| CP-68 | HU-11 | Validaciones, permisos y bitácora | CONSULTA; cuerpo vacío; filtro sin resultados; casilla 31 | 403; 400; 400 «No hay activos…»; 400; evento EXPORTAR | Aprobado | — | Aprobado |
+| CP-69 | HU-13 | Búsqueda por código | Código en minúsculas; inexistente; «TAB-12» | 200; 404 «No existe ningún activo con el código…»; 400 | Aprobado | — | Aprobado |
+| CP-70 | HU-14 | Hoja de vida completa | Tableta con responsable y edición posterior | Datos, responsable con área, garantía vigente, eventos ACTUALIZAR y CREAR; igual por id y por código | Aprobado | — | Aprobado |
+| CP-71 | HU-14 | Sin autenticación y referencias inválidas | Sin cookie; «cualquier-cosa»; ALT-ZZZ-0001 | 401; 400; 404 | Aprobado | — | Aprobado |
+| CP-72 | HU-14, RNF-03 | Tiempo de respuesta del servidor | 20 consultas | Promedio < 1 s | Aprobado (promedio 70 ms; máximo 116 ms) | — | Aprobado |
+| CP-73 | HU-17 | Cálculo con los datos del diagnóstico | 262 esperados, 236 encontrados, 6 con diferencia, 20 faltantes, 3 participantes, 3,5 h | Índice 9,92 %; 10,5 horas-técnico | Aprobado | — | Aprobado |
+| CP-74 | HU-17 | Casos límite del cálculo | Sin esperados; lectura repetida; activo fuera de la lista; 45 min × 2 | Índice 0; se cuenta una vez; no suma; 1,5 h | Aprobado | — | Aprobado |
+| CP-75 | HU-16 | Abrir sesión y congelar la lista | Sede nueva con 10 activos (1 en tránsito, 1 de baja) | 8 esperados; 2 participantes; un activo creado después no entra | Aprobado | — | Aprobado |
+| CP-76 | HU-16 | Una sesión abierta por sede; permisos | Segunda apertura; CONSULTA; CONSULTA como participante | 409; 403; 400 | Aprobado | — | Aprobado |
+| CP-77 | HU-16 | Clasificación de lecturas | URL, código en minúsculas, otra sede, código inexistente, texto ajeno, sin etiqueta, activo en tránsito | ENCONTRADO; repetida ignorada; OTRA_SEDE; NO_REGISTRADO ×3 (`SIN-ETIQUETA-001`); ENCONTRADO sin contar para el índice | Aprobado | — | Aprobado |
+| CP-78 | HU-16 | Diferencia y participantes | Marcar diferencia; lectura de un no participante | ENCONTRADO_CON_DIFERENCIA con detalle; 403 NO_PARTICIPANTE | Aprobado | — | Aprobado |
+| CP-79 | HU-17 | Cierre y conciliación | 8 esperados: 5 encontrados, 1 con diferencia, 2 faltantes; 2 h × 2 participantes | Índice 37,5 %; 4 horas-técnico; lista de faltantes; acciones sugeridas | Aprobado | — | Aprobado |
+| CP-80 | HU-17 | Sesión cerrada | Lectura y cierre después de cerrar | 409; evento de bitácora con los totales; se puede abrir una nueva | Aprobado | — | Aprobado |
+| CP-81 | HU-14 | Verificaciones en la hoja de vida | Activo leído con diferencia | Aparece la lectura con su resultado | Aprobado | — | Aprobado |
+
+### Frontend
+
+| ID | HU | Descripción | Datos | Resultado esperado | Resultado 1.ª ejecución | Corrección aplicada | Resultado final |
+|---|---|---|---|---|---|---|---|
+| CP-82 | HU-12 | Código desde la URL del QR | URL propia, en minúsculas y ajena | Código correcto o nulo | Aprobado | — | Aprobado |
+| CP-83 | HU-13 | Código digitado abreviado | «alt-tab-0042», «TAB-42», «tab42», «ALT TAB 0042», «42», «TABLETA» | ALT-TAB-0042 en los cuatro primeros; nulo en los dos últimos | Aprobado | — | Aprobado |
+| CP-84 | HU-14 | Línea de tiempo en lenguaje sencillo | Eventos CREAR, importación y ACTUALIZAR | «Registro del activo…», «Importado del inventario heredado», «Se actualizó: serie, área» | Aprobado | — | Aprobado |
+
+### Extremo a extremo (Playwright)
+
+| ID | HU | Descripción | Datos | Resultado esperado | Resultado 1.ª ejecución | Corrección aplicada | Resultado final |
+|---|---|---|---|---|---|---|---|
+| E2E-05 | HU-11 | Etiquetas por lote y desde la hoja de vida | 2 tabletas seleccionadas; todo el resultado; 1 activo | PDF `etiquetas-2.pdf`; hoja completa (guardada en capturas); `etiqueta-ALT-TAB-xxxx.pdf` | Aprobado | — | Aprobado |
+| E2E-06 | HU-14 | URL de la etiqueta sin sesión | `/a/{código}` de un activo de Itagüí | Pide iniciar sesión sin mostrar datos; luego abre la hoja de vida; CONSULTA no ve «Imprimir etiqueta» | Aprobado | En una ejecución posterior falló en cadena: usaba ALT-ESC-0001, que solo existía si E2E-01 había importado el inventario. Ahora crea sus propios datos (defecto **de la prueba**) | Aprobado |
+| E2E-07 | HU-13, HU-14, HU-15, RNF-02, RNF-03 | Celular: inicio de campo, código digitado, PWA y rendimiento | Pixel 7 emulado; «esc-1»; 10 lecturas con red Fast 4G | Inicio en /campo; botón ≥ 44 px; ALT-ESC-0001; manifiesto y service worker; máximo < 2 s | **Fallido**: el botón «Ver» también coincidía con «Volver» | Tres ejecuciones con defectos distintos: (1) **prueba**: búsqueda exacta del botón; (2) **prueba**: con la red y la CPU limitadas, recargar la página en cada medición agotaba el tiempo; ahora se usa «Escanear otro», como en el uso real; (3) **rendimiento real**: con CPU 4× el máximo fue 6,2 s. Se optimizó la aplicación (ver registro) y la medición pasó a usar el reloj de la página y el perfil de red que indica RNF-03 | Aprobado (desde la 5.ª ejecución de la suite; ver registro) |
+| E2E-08 | HU-16, HU-17 | Verificación completa | Envigado; lecturas por API y en el celular: diferencia, otra sede, sin etiqueta y repetida | Contadores en vivo; índice = (3 + 1) ÷ esperados × 100 en el celular y en la conciliación del escritorio | **Fallido**: la lectura digitada en el celular respondió 201 en el servidor, pero la pantalla siguió como si esperara | **Causa no confirmada.** Ejecutada sola, pasó. En la corrida fallida, E2E-07 había fallado sin cerrar su contexto de celular (con un escáner esperando la cámara). Se agregó el cierre garantizado de los contextos y no volvió a fallar en 3 ejecuciones completas | Aprobado |
+| E2E-09 | HU-12, HU-14, RNF-02 | Escaneo con cámara simulada | Video MJPEG con el QR de ALT-ESC-0001 como cámara de Chrome | Un toque en «Escanear»; la cámara lee el QR y abre la hoja de vida | **No se ejecutó** (depende del proyecto de escritorio, que falló) | Pasó la primera vez que se ejecutó. En una ejecución posterior de la suite completa falló de forma intermitente: la cámara se quedó en «Iniciando…» 20 s (aislada pasó 3 de 3, en 3,6–5,1 s). Causa no confirmada; se asocia con la carga del equipo. **Mejora de la aplicación:** si la cámara no responde en 12 s se muestra un mensaje con el botón «Reintentar» (antes podía quedarse esperando sin salida), y la espera por un escáner anterior tiene un tope de 2,5 s. La prueba espera hasta 40 s y no pulsa «Reintentar» | Aprobado |
+
+### Mediciones de rendimiento (RNF-03)
+
+Ver `docs/registro-desarrollo.md`, sección «Medición de RNF-03».

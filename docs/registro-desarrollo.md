@@ -6,18 +6,18 @@ Bitácora del avance por sprint, con métricas reales para el informe de la Prá
 
 | Sprint | HU planeadas | HU terminadas | Fecha de cierre | Estado |
 |---|---:|---:|---|---|
-| 1. Base del sistema, roles, registro de activos y migración | 9 | 9 | 25/09/2026 | Terminado, pendiente de aprobación |
-| 2. Etiquetas QR, escaneo, hoja de vida y verificación | 8 | — | — | Pendiente |
+| 1. Base del sistema, roles, registro de activos y migración | 9 | 9 | 25/09/2026 | Terminado y aprobado |
+| 2. Etiquetas QR, escaneo, hoja de vida y verificación | 8 | 8 | 25/09/2026 | Terminado, pendiente de aprobación |
 | 3. Asignaciones, traslados, actas y bajas | 8 | — | — | Pendiente |
 | 4. Mantenimientos, alertas y arrendamientos | 7 | — | — | Pendiente |
 | 5. Indicadores, reportes, bitácora y configuración | 7 | — | — | Pendiente |
-| **Total** | **39** | **9** | | |
+| **Total** | **39** | **17** | | |
 
 ---
 
 ## Sprint 1 — Base del sistema, roles, registro de activos y migración
 
-**Fecha:** 25/09/2026 (inicio y cierre).
+**Fecha:** 25/09/2026 (inicio y cierre). **Aprobado** por el usuario el mismo día.
 **Entorno:** Windows 11 Pro, VS Code, PowerShell 5.1, Node.js 26.10.0, npm 11.19, Git 2.55, PostgreSQL 18.6 (nativo, sin Docker).
 
 ### Historias de usuario
@@ -132,3 +132,107 @@ Generadas automáticamente por las pruebas E2E:
 | `login-error.png` | Inicio de sesión con credenciales inválidas |
 
 Pendientes para sprints siguientes (§13): tablero, hoja de vida en escritorio y celular, escáner, firma y PDF del acta, hoja de etiquetas QR, verificación, conciliación, mantenimientos, correo de alertas, contrato con equipos arrendados y bitácora.
+
+---
+
+## Sprint 2 — Etiquetas QR, escaneo, hoja de vida y verificación
+
+**Fecha:** 25/09/2026 (inicio y cierre). **Mismo entorno** del Sprint 1.
+
+### Historias de usuario
+
+| HU | RF | Descripción | Estado | Evidencia (código) | Casos de prueba |
+|---|---|---|---|---|---|
+| HU-10 | RF-03 | Código único e inmutable `ALT-XXX-0000` | Terminada | `activos.servicio.ts` (`reservarCodigos`), trigger `activo_codigo_inmutable` en la migración `20260925162840_sprint2_verificacion_parametros` | CP-63, CP-64 (y CP-29, CP-33 del Sprint 1) |
+| HU-11 | RF-03 | Etiquetas QR en PDF de 50 × 25 mm, 30 por hoja carta, por activo o por lote | Terminada | `shared/qr.ts`, `activos/etiquetas.servicio.ts`, `etiquetas.rutas.ts`; selección e impresión en `pages/admin/Activos.tsx` y `ActivoDetalle.tsx` | CP-65 a CP-68, E2E-05 |
+| HU-12 | RF-04 | Escaneo con la cámara del celular | Terminada | `components/Escaner.tsx` (html5-qrcode, cámara trasera, linterna), `pages/campo/Escanear.tsx` | CP-82, E2E-09 |
+| HU-13 | RF-04 | Código digitado a mano | Terminada | `lib/codigo.ts`, `GET /activos/codigo/:codigo` | CP-69, CP-83, E2E-07 |
+| HU-14 | RF-04 | Hoja de vida completa tras escanear, en menos de 2 s | Terminada | `activos/hoja-de-vida.servicio.ts`, `components/VistaHojaDeVida.tsx`, `pages/campo/HojaDeVidaMovil.tsx`, `pages/RedireccionEtiqueta.tsx` (`/a/{codigo}`) | CP-70 a CP-72, CP-81, CP-84, E2E-06, E2E-07, E2E-09 |
+| HU-15 | RNF-02 | PWA instalable y uso con una mano | Terminada | `vite.config.ts` (vite-plugin-pwa), íconos en `frontend/public/`, `pages/campo/*` | E2E-07 |
+| HU-16 | RF-07 | Abrir sesión de verificación por sede y registrar lecturas escaneando | Terminada | `modules/verificacion/*`, `pages/admin/Verificaciones.tsx`, `pages/campo/VerificacionCampo.tsx` | CP-75 a CP-78, E2E-08 |
+| HU-17 | RF-07 | Cerrar la sesión y ver la conciliación | Terminada | `verificacion/conciliacion.ts` (`calcularConciliacion`), `pages/admin/VerificacionDetalle.tsx` | CP-73, CP-74, CP-79, CP-80, E2E-08 |
+
+**Planeadas: 8 · Terminadas: 8.**
+
+### Pruebas
+
+| Métrica | Valor |
+|---|---:|
+| Casos nuevos diseñados | 27 (19 backend, 3 frontend, 5 extremo a extremo) |
+| Aprobados en la 1.ª ejecución | 24 (88,9 %) |
+| Fallidos en la 1.ª ejecución | 3 (11,1 %): E2E-07, E2E-08 y E2E-09 (esta no llegó a ejecutarse) |
+| Casos acumulados al cierre (sprints 1 y 2) | 93, todos aprobados |
+| Ejecuciones completas del backend en el sprint | 3 (1.ª: 73/73; 2.ª: 72/73 por CP-18; 3.ª: 73/73) |
+| Ejecuciones de la suite E2E completa en el sprint | 9, dos de ellas no llegaron a arrancar (ver tabla siguiente) |
+
+Historia de la suite E2E (9 flujos: 4 del Sprint 1 + 5 del Sprint 2):
+
+| Ejecución | Resultado | Qué pasó |
+|---|---|---|
+| 1 | 6 aprobados, 2 fallidos, 1 sin ejecutar | E2E-07: el botón «Ver» coincidía con «Volver» (prueba). E2E-08: lectura sin respuesta en pantalla (causa no confirmada). E2E-09 dependía de las anteriores |
+| 2 | No arrancó | Modifiqué `backend/package.json` justo cuando arrancaba el servidor de la API (error mío, sin relación con la aplicación) |
+| 3 | 7 aprobados, 1 fallido, 1 sin ejecutar | E2E-07 agotó el tiempo: recargaba la página completa en cada medición con red y CPU limitadas (diseño de la prueba) |
+| 4 | 7 aprobados, 1 fallido, 1 sin ejecutar | E2E-07 midió **de verdad** y no cumplió: con red 4G + CPU 4×, máximo 6,2 s. Se diagnosticó y optimizó (ver RNF-03) |
+| 5 | 9/9 aprobados | Primera ejecución completa en verde |
+| 6 | No arrancó | La compilación del frontend superó los 4 min de espera con el equipo muy cargado |
+| 7 | 6 aprobados, 2 fallidos, 1 sin ejecutar | E2E-01: primer inicio de sesión lento (7,6 s) con el equipo cargado. E2E-06 falló en cadena (dependía de los datos de E2E-01) |
+| 8 | 8 aprobados, 1 fallido | E2E-09: la cámara no arrancó en 20 s (intermitente; aislada pasó 3 de 3) |
+| 9 | **9/9 aprobados (5,0 min)** | Ejecución final del sprint |
+
+### Fallas encontradas y cómo se corrigieron
+
+| # | Dónde se detectó | Tipo | Falla | Corrección |
+|---|---|---|---|---|
+| 1 | E2E-07 (4.ª ejecución) | Rendimiento de la aplicación | Con red Fast 4G y la CPU 4× más lenta, la hoja de vida tardó hasta 6,2 s (mediana 3,3 s). Se midió por separado la red y la CPU: la red sola daba 0,3–0,5 s; el tiempo se perdía **antes** de enviar la solicitud (cambio de pantalla) y **después** (dibujado) | (a) **Precarga:** la solicitud de la hoja de vida sale en el mismo instante en que se lee el código, en paralelo con el cambio de pantalla (`useAbrirHojaDeVida`). (b) El formateador de fechas se crea una sola vez. (c) Carga diferida del escáner (−101 KB) y de cada pantalla: el paquete inicial bajó de 199 KB a 78 KB comprimidos |
+| 2 | E2E-09 (8.ª ejecución) | Aplicación (robustez) | Si la cámara nunca responde (permiso sin contestar, cámara ocupada o equipo lento), el escáner mostraba «Iniciando la cámara…» indefinidamente, sin salida | A los 12 s se muestra un mensaje claro con el botón «Reintentar» (y el campo para digitar el código sigue disponible). La espera por un escáner anterior tiene un tope de 2,5 s |
+| 3 | E2E-08 (1.ª ejecución) | Sin confirmar | La lectura digitada en el celular respondió 201 en el servidor, pero la pantalla quedó como si esperara la respuesta | No se pudo reproducir de forma aislada (pasó sola y en las ejecuciones siguientes). En esa corrida, E2E-07 había fallado dejando abierto un contexto de celular con un escáner esperando la cámara. Se aseguró el cierre de los contextos después de cada prueba. **Queda como riesgo a observar en la prueba piloto** |
+| 4 | Revisión de la documentación | Documentación | Un comando de bash interpretó las comillas invertidas de un texto: dañó dos secciones del manual técnico y ejecutó `npm run iconos` (regeneró los mismos íconos, sin daño) | Se reescribieron las secciones. Regla nueva en `CLAUDE.md`: los textos con comillas invertidas se escriben con la herramienta de archivos, no con comandos |
+| 5 | CP-18 | Prueba | Dependía del orden de ejecución (contaba exactamente 7 áreas en Itagüí) | Verifica las áreas de la semilla por nombre |
+| 6 | E2E-01, E2E-06, E2E-07 | Prueba | Espera del inicio de sesión demasiado corta con el equipo cargado; datos compartidos entre pruebas; botón buscado por texto parcial; mediciones que recargaban la página | Espera de 45 s; datos propios en cada prueba; búsqueda exacta; «Escanear otro» como en el uso real |
+| 7 | Pruebas del frontend | Infraestructura | Un archivo de pruebas volvió a no arrancar en 60 s (límite fijo de Vitest) con el equipo cargado | Todos los archivos comparten un solo proceso (`isolate: false`): el entorno se carga una vez |
+
+Por tipo: 2 fallas de la aplicación (rendimiento y robustez del escáner), 1 sin confirmar, 1 de documentación, 2 de pruebas y 1 de infraestructura.
+
+### Medición de RNF-03
+
+**Criterio (§7):** la hoja de vida se muestra en menos de 2 s tras el escaneo con red 4G, medido con el perfil «Fast 4G» de Chrome DevTools.
+
+**Método:** prueba E2E-07 sobre la compilación de producción (`vite build` + `preview`), con un Pixel 7 emulado en Chromium. Red «Fast 4G»: latencia 165 ms, 8,1 Mbps de bajada y 1,35 Mbps de subida. En la pantalla del escáner se envía el código, igual que al leerlo con la cámara, y se cronometra con el reloj de la propia página, desde el envío hasta que el título de la hoja de vida está en pantalla. Son 10 lecturas de activos distintos. El reloj de Playwright se descartó porque suma su propia demora: hasta 1 s adicional con la CPU limitada. Además, se hizo una prueba de esfuerzo con el procesador 4× más lento, que simula un celular de gama media, y se midió la apertura en frío desde la cámara nativa del celular (`/a/{código}`).
+
+**Resultados:**
+
+| Medición | Condición | Mediana | Máximo | Cumple < 2 s |
+|---|---|---:|---:|:-:|
+| Servidor (CP-72, 20 consultas) | Sin red de por medio | 70 ms (promedio) | 116 ms | Sí |
+| **Tras escanear (criterio de RNF-03)** | **Fast 4G** | **210 ms** | **596 ms** | **Sí** |
+| Tras escanear (esfuerzo) | Fast 4G + CPU 4× | 253 ms | 367 ms | Sí |
+| Apertura en frío desde `/a/{código}` | Fast 4G + CPU 4× | 1.518 ms (una medición) | — | Sí |
+
+**Mediciones anteriores, que también se reportan:** antes de las optimizaciones, con Fast 4G + CPU 4×, la mediana fue de 3,3 s y el máximo de 6,2 s. Después de las optimizaciones, pero con el equipo cargado (otra aplicación usaba la cámara y otros procesos), la mediana fue de 2,7 s, el máximo de 4,3 s y la apertura en frío de 15,2 s; en esa misma corrida, la red 4G sola dio un máximo de 490 ms. Conclusión: RNF-03 se cumple con amplitud con el criterio definido. En celulares de gama baja o con muchas aplicaciones abiertas el tiempo puede acercarse a 2 s o superarlo, así que **se recomienda cronometrarlo en los celulares reales durante la prueba piloto**.
+
+### Dificultades técnicas y decisiones tomadas
+
+1. **Tabla de apoyo `EsperadoVerificacion`** (no está en la Tabla 6): guarda la lista de activos esperados congelada al abrir una sesión, como exige §5.7. La relación N:M de participantes la crea Prisma (`_ParticipantesVerificacion`).
+2. **Tabla `Parametro` adelantada** (su pantalla es la HU-39, Sprint 5): hoy guarda la URL pública y los márgenes de las etiquetas. Se consulta o cambia con `npm run parametro`.
+3. **Clasificación de lecturas:** un activo de la sede que no estaba en la lista esperada (por ejemplo, llegó en tránsito después de abrir) se registra como ENCONTRADO con una nota, pero no cuenta para el índice. Así el índice siempre se calcula sobre la lista congelada.
+4. **Solo los participantes** registran lecturas y cierran la sesión. Quien la abre queda como participante. Solo se permite una sesión abierta por sede.
+5. **La hoja de vida acepta el id o el código** (`/activos/{id|código}/hoja-de-vida`), para abrirla en una sola solicitud tras escanear. También se documenta en OpenAPI.
+6. **La ruta `/a/{código}`** redirige a la versión de campo en celulares y a la de escritorio en computadores. En el celular, el inicio de sesión lleva a `/campo`.
+7. **PWA:** la interfaz queda en caché y los datos siempre van al servidor; no hay modo sin conexión (§15, fuera de alcance).
+8. **Íconos PNG generados con Playwright** a partir del SVG (`npm run iconos -w frontend`), para no instalar librerías de imágenes, que con esta red tardarían mucho.
+9. **Pruebas E2E sobre la compilación de producción** (`vite build` + `preview`), para medir el rendimiento real y probar el service worker. El proyecto `camara` simula la cámara con un video MJPEG de un QR real, así que el escáner decodifica una etiqueta de verdad.
+10. **Probar desde el celular** (README §7): túnel `cloudflared` (recomendado) o certificado `mkcert` con `npm run dev:celular`.
+11. **Captura de la hoja de etiquetas:** el PDF real queda en `docs/capturas/hoja-etiquetas-qr.pdf`. El navegador de pruebas no puede convertir un PDF en imagen, así que la imagen para el informe debe tomarse abriendo ese PDF.
+
+### Capturas generadas (docs/capturas/)
+
+| Archivo | Contenido |
+|---|---|
+| `hoja-etiquetas-qr.pdf` | Hoja carta real con 30 etiquetas QR (tomar la imagen para el informe al abrirla) |
+| `listado-activos-etiquetas.png` | Listado de activos con la barra de impresión de etiquetas |
+| `hoja-de-vida-escritorio.png` | Hoja de vida en el escritorio |
+| `hoja-de-vida-celular.png` | Hoja de vida en el celular |
+| `campo-inicio-celular.png` | Inicio de campo (PWA) en el celular |
+| `escaner-celular.png` | Escáner con la cámara (simulada) |
+| `verificacion-en-curso-celular.png` | Sesión de verificación en curso en el celular |
+| `verificacion-conciliacion.png` | Resultado y conciliación de la verificación |

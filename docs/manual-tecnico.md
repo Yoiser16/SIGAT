@@ -1,6 +1,6 @@
 # Manual técnico — SIGAT
 
-> Versión del Sprint 1. Se amplía al cierre de cada sprint.
+> Versión del Sprint 2. Se amplía al cierre de cada sprint.
 
 ## 1. Arquitectura
 
@@ -30,7 +30,7 @@ flowchart LR
 - El navegador llama a `/api/...` en el mismo origen del frontend. En desarrollo, Vite reenvía esas llamadas al backend (`localhost:3000`). Por eso la cookie de sesión puede ser `sameSite=strict` y no hace falta configurar CORS.
 - Cada módulo del backend tiene sus rutas (`*.rutas.ts`) y, cuando la lógica lo amerita, un servicio (`*.servicio.ts`). Lo común está en `src/shared/`.
 
-## 2. Modelo de datos (Sprint 1)
+## 2. Modelo de datos (sprints 1 y 2)
 
 ```mermaid
 erDiagram
@@ -45,6 +45,14 @@ erDiagram
   Proveedor ||--o{ ContratoArrendamiento : firma
   ContratoArrendamiento |o--o{ Activo : "arrienda"
   Usuario |o--o{ EventoAuditoria : genera
+  Sede ||--o{ SesionVerificacion : "se verifica en"
+  Usuario ||--o{ SesionVerificacion : abre
+  Usuario }o--o{ SesionVerificacion : participa
+  SesionVerificacion ||--o{ EsperadoVerificacion : congela
+  Activo ||--o{ EsperadoVerificacion : "es esperado"
+  SesionVerificacion ||--o{ LecturaVerificacion : registra
+  Activo |o--o{ LecturaVerificacion : "es leído"
+  Usuario ||--o{ LecturaVerificacion : lee
 
   Sede { uuid id string codigo UK string nombre string direccion string ciudad bool activa }
   Area { uuid id string nombre uuid sedeId }
@@ -56,11 +64,16 @@ erDiagram
   ContratoArrendamiento { uuid id string numero UK date fechaInicio date fechaFin decimal canonMensual }
   EventoAuditoria { uuid id datetime fecha string accion string entidad json valoresAnteriores json valoresNuevos string ip }
   LineaBase { uuid id string indicador decimal valor string unidad string fuente date fecha }
+  Parametro { uuid id string clave UK json valor string descripcion }
+  SesionVerificacion { uuid id enum estado datetime inicio datetime fin int totalEsperados int totalFaltantes decimal indiceDiscrepancia decimal horasTecnico }
+  EsperadoVerificacion { uuid sesionId PK uuid activoId PK }
+  LecturaVerificacion { uuid id string codigoLeido enum resultado string detalleDiferencia datetime fecha }
 ```
 
 - Todas las tablas tienen `id` UUID, `creadoEn` y `actualizadoEn`, salvo `EventoAuditoria`, que tiene `fecha`.
 - Índices exigidos por RNF-03: `codigo` y `serie` (únicos), `sedeId`, `responsableId` y `estado`, además de `categoriaId`.
-- Migraciones versionadas en `backend/prisma/migrations/`. La del Sprint 1 (`20260925120152_sprint1_base`) incluye el trigger de la bitácora.
+- Migraciones versionadas en `backend/prisma/migrations/`: `20260925120152_sprint1_base` (incluye el trigger de la bitácora) y `20260925162840_sprint2_verificacion_parametros` (incluye el trigger que impide cambiar el código del activo).
+- **EsperadoVerificacion** no figura en la Tabla 6 del informe: es la tabla de apoyo que guarda la lista de activos esperados congelada al abrir una sesión (§5.7). La relación N:M de participantes la crea Prisma en la tabla `_ParticipantesVerificacion`.
 - Las entidades de los sprints siguientes se agregarán con nuevas migraciones.
 
 ## 3. Decisiones de diseño relevantes
@@ -75,7 +88,33 @@ erDiagram
 | Errores | Formato único `{ error: { codigo, mensaje, detalles? } }`. Validación → 400 con detalle por campo; duplicado → 409 con el nombre del campo; transición inválida → 409. |
 | Importación | En dos fases: vista previa (análisis guardado en `storage/importaciones/{id}.json`, sin tocar la base) y confirmación (una sola transacción). Los duplicados se detectan por serie normalizada. Las fechas aceptan 6 formatos y los responsables se emparejan por similitud de nombres (ver §5). |
 
-## 4. Seguridad (RNF-01)
+## 4. Etiquetas QR, escaneo y PWA (Sprint 2)
+
+| Tema | Implementación |
+|---|---|
+| Código inmutable (HU-10) | Además de la validación de la API, el trigger `activo_codigo_inmutable` lanza una excepción ante cualquier UPDATE que cambie `Activo.codigo`. |
+| Contenido del QR | Solo la URL `{URL_PUBLICA}/a/{codigo}` (parámetro `URL_PUBLICA`), con nivel de corrección **Q** (paquete `qrcode`). Ningún dato del activo va en el QR. |
+| PDF de etiquetas (HU-11) | `pdfkit`, hoja carta (612 × 792 pt) con una cuadrícula de 3 × 10 etiquetas de 50 × 25 mm. Márgenes y separaciones en los parámetros `ETIQUETA_*` (por defecto: superior 14,7 mm, izquierdo 17 mm, entre columnas 15,95 mm, entre filas 0 mm). Permite empezar en cualquier casilla (1–30). Cada impresión queda en la bitácora (`EXPORTAR`). |
+| Ruta `/a/{codigo}` | Protegida: sin sesión va a `/login?volver=/a/{codigo}` y después redirige a la hoja de vida (versión de campo en celulares y de escritorio en computadores). |
+| Escáner (HU-12) | `html5-qrcode` con `facingMode: environment` (cámara trasera), 10 cuadros por segundo, linterna si `torchFeature()` la soporta. Se carga de forma diferida (`React.lazy`) porque pesa unos 100 KB comprimidos. En modo continuo (verificación) ignora la misma etiqueta durante 3 s. |
+| Código digitado (HU-13) | Acepta el código completo o abreviado (`TAB-42` → `ALT-TAB-0042`). La API también acepta la URL completa. |
+| Hoja de vida (HU-14) | `GET /activos/{id o código}/hoja-de-vida`: una sola solicitud con datos, responsable, garantía, contrato, línea de tiempo (bitácora) y verificaciones. Tiempo en el servidor: 70 ms en promedio (CP-72). |
+| PWA (HU-15) | `vite-plugin-pwa`: manifiesto en español (`start_url: /campo`, `display: standalone`), íconos de 192, 512 y 512 *maskable* generados con `npm run iconos -w frontend`, y un service worker que guarda en caché la interfaz. Los datos (`/api`) siempre se consultan al servidor: no hay funcionamiento sin conexión (fuera de alcance, §15). |
+| Retroalimentación (§5.7) | Vibración (`navigator.vibrate`) y tonos (Web Audio) distintos para cada resultado de lectura. |
+
+## 5. Verificación de inventario (HU-16, HU-17)
+
+1. **Abrir:** se crea la sesión y, en la misma transacción, se congela en `EsperadoVerificacion` la lista de activos de la sede que no están retirados ni en tránsito. Solo puede haber una sesión abierta por sede. Quien abre queda como participante.
+2. **Lecturas:** cada escaneo se clasifica así:
+   - código de un activo de esta sede → ENCONTRADO;
+   - activo de otra sede → OTRA_SEDE;
+   - código inexistente, texto ajeno o equipo sin etiqueta (`SIN-ETIQUETA-001`…) → NO_REGISTRADO.
+
+   La restricción única (`sesionId`, `codigoLeido`) hace que una lectura repetida se ignore, incluso si dos técnicos leen el mismo equipo a la vez. El técnico puede marcar «área o responsable diferente» (ENCONTRADO_CON_DIFERENCIA). Solo los participantes registran lecturas.
+3. **Cerrar:** la función pura `calcularConciliacion()` (probada con los datos del diagnóstico, CP-73) calcula faltantes, índice de discrepancia, sobrantes y horas-técnico, que se guardan en la sesión junto con un evento de bitácora.
+4. Un activo de la sede que no estaba en la lista esperada (por ejemplo, llegó en tránsito después de abrir) se registra como ENCONTRADO con una nota, pero no cuenta para el índice.
+
+## 6. Seguridad (RNF-01)
 
 | Control | Implementación |
 |---|---|
@@ -89,19 +128,19 @@ erDiagram
 | Bitácora | Solo inserción, con dos barreras: (1) una extensión del cliente Prisma impide update/delete; (2) el trigger `evento_auditoria_inmutable` lanza una excepción ante UPDATE o DELETE, incluso desde pgAdmin. Nunca se guardan contraseñas ni hashes. |
 | Redirección tras el inicio de sesión | Solo se aceptan rutas internas (evita redirecciones abiertas). |
 
-## 5. Emparejamiento de responsables en la importación
+## 7. Emparejamiento de responsables en la importación
 
 1. **Exacto:** las mismas palabras en cualquier orden, sin tildes ni mayúsculas («PEREZ GOMEZ JUAN» = «Juan Pérez Gómez»). Se vincula automáticamente.
 2. **Aproximado:** similitud entre 0 y 1. Cada palabra se compara con la más parecida del otro nombre mediante la distancia de Levenshtein (acepta errores de digitación) y se penalizan las palabras que faltan o sobran. Se muestran hasta 5 candidatos con similitud ≥ 0,55.
 3. **Preselección:** solo si el mejor candidato tiene similitud ≥ 0,75 y le saca al menos 0,05 al segundo. Si no, la coincidencia se marca «Dudosa» y el usuario debe elegir. Esta regla nació de una falla real de la migración (ver `registro-desarrollo.md`).
 4. **No encontrado:** el activo queda sin responsable y el nombre original se guarda en las observaciones.
 
-## 6. Pruebas
+## 8. Pruebas
 
 - `backend/tests/`: Vitest + Supertest sobre `sigat_test`. `tests/preparar-base.ts` migra, vacía (TRUNCATE) y siembra la base antes de cada ejecución. Los archivos corren en serie porque comparten la base.
 - `frontend/src/**/*.test.tsx`: Vitest + Testing Library + happy-dom.
-- `frontend/e2e/`: Playwright. Levanta su propia API (3100, contra `sigat_test`) y su propio Vite (5174).
+- `frontend/e2e/`: Playwright. Levanta su propia API (3100, contra `sigat_test`) y el frontend compilado para producción (`vite build` + `preview`, puerto 5174). El proyecto `camara` simula la cámara con un video MJPEG que contiene un QR real (`--use-file-for-fake-video-capture`), así que el escáner decodifica una etiqueta de verdad.
 
-## 7. Despliegue y respaldo
+## 9. Despliegue y respaldo
 
 Se documentan en sprints posteriores (RNF-04: `pg_dump` + copia de `storage/` con el Programador de tareas de Windows).

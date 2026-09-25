@@ -1,6 +1,6 @@
 # Manual de usuario — SIGAT
 
-> Versión del Sprint 1: acceso, usuarios, catálogos, registro y consulta de activos e importación del inventario. Las demás funciones (etiquetas QR, escaneo, actas, mantenimientos, tablero) se agregarán a este manual a medida que se construyan.
+> Versión del Sprint 2: acceso, usuarios, catálogos, activos, importación, etiquetas QR, escaneo desde el celular, hoja de vida y verificación de inventario. Las demás funciones (actas, traslados, mantenimientos, tablero) se agregarán a medida que se construyan.
 
 Para ingresar, abra SIGAT en el navegador (en desarrollo: <http://localhost:5173>).
 
@@ -11,6 +11,10 @@ Para ingresar, abra SIGAT en el navegador (en desarrollo: <http://localhost:5173
 | Consultar activos, sedes, colaboradores y categorías | ✔ | ✔ | ✔ | ✔ |
 | Registrar y editar activos; importar el inventario | ✔ | ✔ | ✔ | — |
 | Registrar y editar colaboradores | ✔ | ✔ | ✔ | — |
+| Imprimir etiquetas QR | ✔ | ✔ | ✔ | — |
+| Escanear etiquetas y ver la hoja de vida | ✔ | ✔ | ✔ | ✔ |
+| Ejecutar verificaciones de inventario | ✔ | ✔ | ✔ | — |
+| Consultar los resultados de las verificaciones | ✔ | ✔ | ✔ | ✔ |
 | Crear y editar sedes, áreas y categorías | ✔ | — | — | — |
 | Gestionar usuarios y roles | ✔ | — | — | — |
 
@@ -96,3 +100,57 @@ Menú **Administración → Usuarios**.
 4. **Desactivar:** el usuario pierde el acceso de inmediato. No se puede desactivar ni quitar el rol al último administrador activo.
 
 ![Usuarios y contraseña temporal](capturas/usuarios-contrasena-temporal.png)
+
+## 8. Etiquetas QR (Administrador, Coordinador, Técnico)
+
+Cada etiqueta mide 50 × 25 mm: a la izquierda el código QR y a la derecha el nombre de la empresa, el código del activo y las instrucciones. Se imprimen en hojas carta de 30 etiquetas (3 columnas × 10 filas).
+
+- **Una etiqueta:** en la hoja de vida del activo, pulse **Imprimir etiqueta**.
+- **Un lote:** en **Activos**, marque las casillas de los equipos y pulse **Imprimir seleccionados**, o filtre (por sede o categoría, por ejemplo) y pulse **Imprimir todo el resultado** (máximo 1.000 por archivo).
+- **Hoja usada en parte:** en **Empezar en la casilla** elija la primera casilla libre (1 a 30); la primera etiqueta se imprimirá ahí.
+
+Se descarga un PDF. Imprímalo al **100 % (tamaño real)**, sin «ajustar a la página». El código del activo nunca cambia, así que una etiqueta solo se reimprime si se daña.
+
+## 9. Usar SIGAT en el celular (modo campo)
+
+Al iniciar sesión desde el celular, SIGAT abre el **inicio de campo**, con botones grandes para usar con una mano. Puede instalarlo como aplicación: pulse **Instalar SIGAT en este celular** (Android) o, en Safari, *Compartir → Agregar a inicio* (iPhone).
+
+### 9.1 Escanear una etiqueta
+
+1. En el inicio de campo pulse **Escanear**. La cámara trasera se abre sola; la primera vez, permita el acceso a la cámara.
+2. Apunte al código QR. Al leerlo, el celular vibra y se abre la hoja de vida del equipo.
+3. Si hay poca luz, pulse **Linterna** (en los celulares que la tienen).
+4. **Etiqueta dañada o cámara que no funciona:** escriba el código en «¿La etiqueta está dañada? Digite el código» y pulse **Ver**. Puede escribirlo completo (ALT-TAB-0042) o abreviado (TAB-42).
+
+También puede escanear la etiqueta con la cámara normal del celular: se abre SIGAT y, si no ha iniciado sesión, se la pide antes de mostrar cualquier dato.
+
+![Inicio de campo](capturas/campo-inicio-celular.png)
+
+### 9.2 Hoja de vida
+
+Muestra el estado, la sede y el área, el responsable (con su teléfono para llamarlo), la compra y la garantía (vigente, por vencer o vencida), el contrato si es arrendado, los datos técnicos, las verificaciones en que se ha leído y la línea de tiempo con todos los cambios. En el escritorio se abre desde el código del activo en el listado.
+
+![Hoja de vida en el celular](capturas/hoja-de-vida-celular.png)
+
+## 10. Verificación de inventario (Administrador, Coordinador, Técnico)
+
+Una verificación compara lo que dice SIGAT con lo que realmente hay en una sede.
+
+1. **Abrir la sesión** (escritorio): **Inventario → Verificaciones → Nueva verificación**, elija la sede y marque a los compañeros que participarán. En ese momento SIGAT congela la lista de **activos esperados** de la sede (los que no están retirados ni en tránsito). Solo puede haber una sesión abierta por sede.
+2. **Leer los equipos** (celular): en el inicio de campo aparece **Verificación en curso**. Escanee cada etiqueta; la cámara sigue activa para leer una tras otra. Cada lectura muestra una tarjeta de color, vibra y suena distinto según el resultado:
+   - **Verde · Encontrado:** el equipo está registrado en esta sede.
+   - **Ámbar · Encontrado con diferencia:** si el área o el responsable no coinciden, pulse **Área o responsable diferente** y escriba qué encontró.
+   - **Violeta · Registrado en otra sede:** el equipo figura en otra sede.
+   - **Rojo · No registrado:** el código no existe en SIGAT. Si el equipo no tiene etiqueta, pulse **Equipo sin etiqueta** y descríbalo.
+   - **Gris · Ya se había leído:** la lectura repetida se ignora.
+
+   Los contadores muestran en vivo cuántos equipos se esperan, cuántos se han encontrado y cuántos faltan.
+3. **Cerrar la sesión:** pulse **Cerrar sesión de verificación** y confirme. SIGAT calcula:
+   - **Faltantes:** esperados que no se leyeron.
+   - **Índice de discrepancia** = (faltantes + encontrados con diferencia) ÷ esperados × 100.
+   - **Sobrantes** (de otra sede y no registrados), que se informan aparte.
+   - **Horas-técnico** = duración de la sesión × número de participantes.
+4. **Conciliación** (escritorio): en el detalle de la sesión, cada pestaña (faltantes, con diferencia, de otra sede, no registrados, encontrados) lista los equipos con su **acción sugerida**: buscar el equipo o solicitar la baja, actualizar el área o la asignación, registrar el traslado o registrar el activo.
+
+![Verificación en curso](capturas/verificacion-en-curso-celular.png)
+![Conciliación](capturas/verificacion-conciliacion.png)

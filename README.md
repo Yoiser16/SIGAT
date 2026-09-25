@@ -3,7 +3,7 @@
 Gestión del ciclo de vida de los activos tecnológicos de **Distribuciones Altovalle S.A.S.** (empresa ficticia con fines académicos) con identificación por etiqueta QR.
 Proyecto de Práctica Empresarial — Ingeniería de Sistemas, Uniremington. Autor: Yoiser Stiven Agualimpia Dávila.
 
-> **Estado:** Sprint 1 terminado (base del sistema, roles, registro de activos y migración: HU-01 a HU-09). Los módulos de QR, movimientos, mantenimientos, indicadores y reportes llegan en los sprints 2 a 5.
+> **Estado:** Sprints 1 y 2 terminados: base del sistema, roles, registro de activos y migración (HU-01 a HU-09); etiquetas QR, escaneo, hoja de vida, PWA y verificación de inventario (HU-10 a HU-17). Movimientos, mantenimientos, indicadores y reportes llegan en los sprints 3 a 5.
 
 Todos los comandos de este documento son para **PowerShell en Windows** (terminal integrada de VS Code). **No se usa Docker.**
 
@@ -123,7 +123,64 @@ npm run lint                         # ESLint
 
 ## 7. Probar desde el celular (cámara)
 
-*Se documenta con detalle en el Sprint 2, cuando se construyan el escáner QR y la PWA.* En resumen: los navegadores solo permiten usar la cámara con HTTPS. Opción A: certificado local con `mkcert` y `vite --host`. Opción B, más sencilla: túnel con `cloudflared` (`winget install Cloudflare.cloudflared`).
+Los navegadores solo permiten usar la cámara en conexiones seguras (HTTPS); `http://localhost` cuenta como seguro solo en el mismo computador. Para usar el celular hay dos opciones. **Si la A falla, use la B.**
+
+### Opción B (recomendada, la más sencilla): túnel HTTPS con cloudflared
+
+Crea una dirección `https://….trycloudflare.com` temporal que apunta a su computador. No necesita certificados ni tocar el firewall, y el celular puede estar en cualquier red.
+
+```powershell
+winget install Cloudflare.cloudflared       # una sola vez; luego cierre y abra la terminal
+npm run dev                                 # terminal 1: SIGAT
+cloudflared tunnel --url http://localhost:5173   # terminal 2
+```
+
+La terminal 2 muestra una línea como `https://palabras-al-azar.trycloudflare.com`. Ábrala en el celular e inicie sesión. La dirección cambia cada vez que se inicia el túnel.
+
+### Opción A: certificado local con mkcert (celular y computador en la misma red Wi-Fi)
+
+1. Instale mkcert y cree la autoridad certificadora local (una sola vez):
+   ```powershell
+   winget install FiloSottile.mkcert
+   mkcert -install
+   ```
+2. Averigüe la IP del computador en la red Wi-Fi (línea «Dirección IPv4» del adaptador Wi-Fi, por ejemplo `192.168.1.50`):
+   ```powershell
+   ipconfig
+   ```
+3. Genere el certificado (cambie la IP por la suya). Vite lo usa automáticamente si existe:
+   ```powershell
+   New-Item -ItemType Directory -Force frontend\certs
+   mkcert -cert-file frontend\certs\cert.pem -key-file frontend\certs\key.pem localhost 127.0.0.1 192.168.1.50
+   ```
+4. Permita el puerto 5173 en el Firewall de Windows. Abra PowerShell **como administrador** y ejecute (la red Wi-Fi debe estar marcada como *Privada*):
+   ```powershell
+   New-NetFirewallRule -DisplayName "SIGAT (Vite 5173)" -Direction Inbound -Protocol TCP -LocalPort 5173 -Action Allow -Profile Private
+   ```
+5. Inicie SIGAT publicado en la red y abra `https://192.168.1.50:5173` en el celular:
+   ```powershell
+   npm run dev:celular
+   ```
+6. **Confiar en el certificado en el celular.** Primero ubique el archivo `rootCA.pem`: `mkcert -CAROOT` muestra la carpeta. Luego:
+   - **Android:** copie `rootCA.pem` al celular → *Ajustes → Seguridad → Más ajustes de seguridad → Cifrado y credenciales → Instalar un certificado → Certificado de CA* → elija el archivo.
+   - **iPhone:** envíese `rootCA.pem` (correo o AirDrop) y ábralo → *Ajustes → Perfil descargado → Instalar*. Luego *Ajustes → General → Información → Ajustes de confianza de certificados* y active mkcert.
+
+### Instalar SIGAT como aplicación (PWA)
+
+Con la dirección HTTPS abierta en el celular:
+- **Chrome (Android):** en el inicio de campo aparece el botón **Instalar SIGAT en este celular** (o menú ⋮ → *Instalar aplicación*).
+- **Safari (iPhone):** *Compartir → Agregar a inicio*.
+
+La aplicación abre directamente en el inicio de campo (`/campo`). Desde ahí, escanear un equipo toma un toque: **Escanear** y apuntar.
+
+### Etiquetas y cámara nativa del celular
+
+El QR de cada etiqueta contiene `{URL_PUBLICA}/a/{código}`. Dentro de SIGAT (botón **Escanear**) cualquier etiqueta funciona, sin importar esa dirección. Para que la **cámara normal del celular** abra la etiqueta, `URL_PUBLICA` debe ser la dirección con la que se accede desde el celular, **antes de imprimir** las etiquetas:
+
+```powershell
+npm run parametro                                               # ver los parámetros actuales
+npm run parametro -- URL_PUBLICA https://palabras-al-azar.trycloudflare.com
+```
 
 ## 8. Copia de seguridad y restauración
 
