@@ -157,7 +157,9 @@ export default function VerificacionCampo() {
     <div className="space-y-3 pb-4">
       <div className="flex items-baseline justify-between">
         <h1 className="text-lg font-semibold">Verificación · {s.sede.nombre}</h1>
-        <span className="text-xs text-stone-500">{s.participantes.length} participantes</span>
+        <span className="text-xs text-stone-500">
+          {s.participantes.length} {s.participantes.length === 1 ? 'participante' : 'participantes'}
+        </span>
       </div>
 
       <div className="grid grid-cols-3 gap-2" aria-live="polite">

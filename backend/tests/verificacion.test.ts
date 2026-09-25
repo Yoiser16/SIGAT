@@ -287,4 +287,45 @@ describe('HU-16 / HU-17 Sesiones de verificación por sede', () => {
     expect(r.body.verificaciones).toHaveLength(1);
     expect(r.body.verificaciones[0]).toMatchObject({ resultado: 'ENCONTRADO_CON_DIFERENCIA' });
   });
+
+  it('CP-85 [HU-16] quien no participa puede unirse a una sesión abierta y desde ahí registrar lecturas', async () => {
+    // La sesión que abrió el técnico al final de CP-80 sigue abierta; el coordinador no participa.
+    const abierta = await prisma.sesionVerificacion.findFirstOrThrow({
+      where: { sedeId, estado: 'ABIERTA' },
+    });
+    const coordinador = await prisma.usuario.findUniqueOrThrow({
+      where: { correo: 'coordinador.ti@altovalle.co' },
+    });
+    const cookie = await sesionDe('COORDINADOR');
+    const antes = await api()
+      .post(`/api/verificaciones/${abierta.id}/lecturas`)
+      .set('Cookie', cookie)
+      .send({ texto: codigos[3] });
+    expect(antes.status).toBe(403);
+
+    const unirse = await api()
+      .post(`/api/verificaciones/${abierta.id}/participantes`)
+      .set('Cookie', cookie)
+      .send({ usuarioIds: [coordinador.id] });
+    expect(unirse.status).toBe(200);
+    expect(unirse.body.participantes.map((p: { id: string }) => p.id)).toContain(coordinador.id);
+
+    const despues = await api()
+      .post(`/api/verificaciones/${abierta.id}/lecturas`)
+      .set('Cookie', cookie)
+      .send({ texto: codigos[3] });
+    expect(despues.status).toBe(201);
+    // CONSULTA no puede unirse (no ejecuta verificaciones).
+    const consulta = await prisma.usuario.findUniqueOrThrow({
+      where: { correo: 'contabilidad@altovalle.co' },
+    });
+    expect(
+      (
+        await api()
+          .post(`/api/verificaciones/${abierta.id}/participantes`)
+          .set('Cookie', await sesionDe('CONSULTA'))
+          .send({ usuarioIds: [consulta.id] })
+      ).status,
+    ).toBe(403);
+  });
 });

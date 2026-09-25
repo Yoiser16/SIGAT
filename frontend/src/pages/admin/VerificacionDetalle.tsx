@@ -2,10 +2,16 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router';
 import { api, ErrorApi } from '../../api/cliente';
-import type { ActivoResumido, Lectura, SesionVerificacion } from '../../api/tipos';
+import type { ActivoResumido, Lectura, Rol, SesionVerificacion } from '../../api/tipos';
 import { Aviso, Boton, Cargando, EncabezadoPagina, Insignia, Modal } from '../../components/ui';
 import { useSesion } from '../../hooks/useSesion';
-import { formatearFechaHora, nombreCompleto } from '../../lib/formato';
+import { formatearFechaHora, NOMBRES_ROL, nombreCompleto } from '../../lib/formato';
+
+interface Disponible {
+  id: string;
+  rol: Rol;
+  colaborador: { nombres: string; apellidos: string };
+}
 
 function Cifra({
   etiqueta,
@@ -87,7 +93,7 @@ type Pestana = 'faltantes' | 'conDiferencia' | 'otraSede' | 'noRegistrados' | 'e
 // HU-17: resultado y conciliación de una sesión de verificación.
 export default function VerificacionDetalle() {
   const { id } = useParams();
-  const { usuario } = useSesion();
+  const { usuario, puede } = useSesion();
   const cliente = useQueryClient();
   const [pestana, setPestana] = useState<Pestana>('faltantes');
   const [confirmar, setConfirmar] = useState(false);
@@ -106,6 +112,24 @@ export default function VerificacionDetalle() {
     },
   });
 
+  // Participantes: un técnico puede unirse a una sesión abierta, y quien participa
+  // puede agregar a sus compañeros (§5.7).
+  const [agregar, setAgregar] = useState<Set<string> | null>(null);
+  const disponibles = useQuery({
+    queryKey: ['verificaciones', 'participantes'],
+    queryFn: () => api.get<Disponible[]>('/verificaciones/participantes-disponibles'),
+    enabled: agregar !== null,
+  });
+  const participar = useMutation({
+    mutationFn: (usuarioIds: string[]) =>
+      api.post<SesionVerificacion>(`/verificaciones/${id}/participantes`, { usuarioIds }),
+    onSuccess: (s) => {
+      cliente.setQueryData(['verificacion', id], s);
+      cliente.invalidateQueries({ queryKey: ['verificaciones'] });
+      setAgregar(null);
+    },
+  });
+
   if (consulta.isLoading) return <Cargando />;
   if (!consulta.data) return <Aviso>{(consulta.error as Error)?.message}</Aviso>;
   const s = consulta.data;
@@ -113,6 +137,9 @@ export default function VerificacionDetalle() {
   const c = s.conciliacion;
   const abierta = s.estado === 'ABIERTA';
   const participo = s.participantes.some((p) => p.id === usuario?.id);
+  const leidos = r.totalEncontrados + r.totalConDiferencia;
+  const avance = r.totalEsperados ? Math.round((leidos / r.totalEsperados) * 1000) / 10 : 0;
+  const yaParticipan = new Set(s.participantes.map((p) => p.id));
 
   const pestanas: [Pestana, string, number, string | null][] = [
     ['faltantes', 'Faltantes', c.faltantes.length, c.accionesSugeridas.FALTANTE],
@@ -138,8 +165,19 @@ export default function VerificacionDetalle() {
             <Link to="/admin/verificaciones">
               <Boton variante="secundario">Volver</Boton>
             </Link>
+            {abierta && !participo && puede('verificaciones:ejecutar') && (
+              <Boton
+                onClick={() => participar.mutate([usuario!.id])}
+                cargando={participar.isPending}
+              >
+                Unirme a esta verificación
+              </Boton>
+            )}
             {abierta && participo && (
               <>
+                <Boton variante="secundario" onClick={() => setAgregar(new Set())}>
+                  Agregar participantes
+                </Boton>
                 <Link to={`/campo/verificacion/${s.id}`}>
                   <Boton variante="secundario">Escanear (modo campo)</Boton>
                 </Link>
@@ -149,9 +187,9 @@ export default function VerificacionDetalle() {
           </>
         }
       />
-      {cerrar.isError && (
+      {(cerrar.isError || participar.isError) && (
         <div className="mb-4">
-          <Aviso>{(cerrar.error as ErrorApi).message}</Aviso>
+          <Aviso>{((cerrar.error ?? participar.error) as ErrorApi).message}</Aviso>
         </div>
       )}
 
@@ -159,22 +197,33 @@ export default function VerificacionDetalle() {
         <Cifra etiqueta="Esperados" valor={r.totalEsperados} />
         <Cifra etiqueta="Encontrados" valor={r.totalEncontrados} tono="text-emerald-700" />
         <Cifra etiqueta="Con diferencia" valor={r.totalConDiferencia} tono="text-amber-700" />
-        <Cifra etiqueta="Faltantes" valor={r.totalFaltantes} tono="text-red-700" />
+        <Cifra
+          etiqueta={abierta ? 'Por encontrar' : 'Faltantes'}
+          valor={r.totalFaltantes}
+          tono="text-red-700"
+        />
         <Cifra etiqueta="De otra sede" valor={r.totalOtraSede} tono="text-violet-700" />
         <Cifra etiqueta="No registrados" valor={r.totalNoRegistrados} tono="text-red-700" />
-        <Cifra
-          etiqueta={abierta ? 'Índice de discrepancia (parcial)' : 'Índice de discrepancia'}
-          valor={`${Number(r.indiceDiscrepancia).toLocaleString('es-CO')} %`}
-        />
+        {/* Mientras está abierta, el índice sería engañoso (lo no leído aún cuenta como
+            faltante): se muestra el avance y el índice aparece al cerrar (§5.7). */}
+        {abierta ? (
+          <Cifra etiqueta="Avance de lectura" valor={`${avance.toLocaleString('es-CO')} %`} />
+        ) : (
+          <Cifra
+            etiqueta="Índice de discrepancia"
+            valor={`${Number(r.indiceDiscrepancia).toLocaleString('es-CO')} %`}
+          />
+        )}
         <Cifra
           etiqueta={abierta ? 'Horas-técnico (hasta ahora)' : 'Horas-técnico'}
           valor={Number(r.horasTecnico).toLocaleString('es-CO')}
         />
       </div>
       <p className="mb-6 text-xs text-stone-500">
+        {abierta && 'El índice de discrepancia se calcula al cerrar la sesión. '}
         Índice de discrepancia = (faltantes + encontrados con diferencia) ÷ esperados × 100. Los
         sobrantes (de otra sede y no registrados) se informan aparte. Horas-técnico = duración ×{' '}
-        {s.participantes.length} participantes:{' '}
+        {s.participantes.length} {s.participantes.length === 1 ? 'participante' : 'participantes'}:{' '}
         {s.participantes.map((p) => nombreCompleto(p.colaborador)).join(', ')}.
       </p>
 
@@ -229,6 +278,60 @@ export default function VerificacionDetalle() {
           <Boton onClick={() => cerrar.mutate()} cargando={cerrar.isPending}>
             Sí, cerrar
           </Boton>
+        </div>
+      </Modal>
+      <Modal
+        abierto={agregar !== null}
+        titulo="Agregar participantes"
+        onCerrar={() => setAgregar(null)}
+      >
+        <div className="space-y-3">
+          <p className="text-sm text-stone-600">
+            Las horas-técnico se calculan con el número de participantes.
+          </p>
+          <div className="max-h-64 space-y-1 overflow-auto rounded-md border border-stone-200 p-2">
+            {disponibles.data
+              ?.filter((d) => !yaParticipan.has(d.id))
+              .map((d) => (
+                <label
+                  key={d.id}
+                  className="flex items-center gap-2 rounded px-2 py-1.5 text-sm hover:bg-stone-50"
+                >
+                  <input
+                    type="checkbox"
+                    className="size-4 accent-acento-700"
+                    checked={!!agregar?.has(d.id)}
+                    onChange={() =>
+                      setAgregar((a) => {
+                        const n = new Set(a);
+                        if (n.has(d.id)) n.delete(d.id);
+                        else n.add(d.id);
+                        return n;
+                      })
+                    }
+                  />
+                  {nombreCompleto(d.colaborador)}
+                  <span className="text-xs text-stone-500">· {NOMBRES_ROL[d.rol]}</span>
+                </label>
+              ))}
+            {disponibles.data && !disponibles.data.some((d) => !yaParticipan.has(d.id)) && (
+              <p className="p-2 text-sm text-stone-500">
+                Todos los usuarios disponibles ya participan.
+              </p>
+            )}
+          </div>
+          <div className="flex justify-end gap-2">
+            <Boton variante="secundario" onClick={() => setAgregar(null)}>
+              Cancelar
+            </Boton>
+            <Boton
+              disabled={!agregar?.size}
+              cargando={participar.isPending}
+              onClick={() => participar.mutate([...(agregar ?? [])])}
+            >
+              Agregar
+            </Boton>
+          </div>
         </div>
       </Modal>
     </>
