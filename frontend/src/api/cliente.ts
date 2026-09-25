@@ -69,9 +69,51 @@ async function solicitar<T>(metodo: string, ruta: string, cuerpo?: unknown): Pro
   return datos as T;
 }
 
+/**
+ * Solicita un archivo (p. ej. el PDF de etiquetas) y lo descarga en el navegador.
+ * Devuelve el nombre del archivo descargado.
+ */
+async function descargar(ruta: string, cuerpo: unknown): Promise<string> {
+  let res: Response;
+  try {
+    res = await fetch(`/api${ruta}`, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(cuerpo),
+    });
+  } catch {
+    throw new ErrorApi(
+      0,
+      'SIN_CONEXION',
+      'No hay conexión con el servidor. Verifique su red e intente de nuevo.',
+    );
+  }
+  if (!res.ok) {
+    const e = (await res.json().catch(() => null))?.error;
+    throw new ErrorApi(
+      res.status,
+      e?.codigo ?? 'ERROR',
+      e?.mensaje ?? 'No fue posible generar el archivo.',
+    );
+  }
+  const nombre =
+    res.headers.get('Content-Disposition')?.match(/filename="([^"]+)"/)?.[1] ?? 'archivo.pdf';
+  const url = URL.createObjectURL(await res.blob());
+  const enlace = document.createElement('a');
+  enlace.href = url;
+  enlace.download = nombre;
+  document.body.appendChild(enlace);
+  enlace.click();
+  enlace.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  return nombre;
+}
+
 export const api = {
   get: <T>(ruta: string, parametros?: Parametros) =>
     solicitar<T>('GET', conParametros(ruta, parametros)),
   post: <T>(ruta: string, cuerpo?: unknown) => solicitar<T>('POST', ruta, cuerpo ?? {}),
   patch: <T>(ruta: string, cuerpo: unknown) => solicitar<T>('PATCH', ruta, cuerpo),
+  descargar,
 };

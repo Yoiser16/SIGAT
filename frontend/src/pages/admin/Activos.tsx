@@ -1,7 +1,7 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import { api } from '../../api/cliente';
+import { api, ErrorApi } from '../../api/cliente';
 import type { Activo, EstadoActivo, Pagina } from '../../api/tipos';
 import {
   Aviso,
@@ -57,6 +57,24 @@ export default function Activos() {
     queryFn: () => api.get<Pagina<Activo>>('/activos', { ...filtros, pagina, tamano: TAMANO }),
     placeholderData: keepPreviousData,
   });
+
+  // HU-11: impresión de etiquetas QR de los seleccionados o de todo el filtro.
+  const [seleccion, setSeleccion] = useState<Set<string>>(new Set());
+  const [posicion, setPosicion] = useState(1);
+  const etiquetas = useMutation({
+    mutationFn: (cuerpo: object) =>
+      api.descargar('/etiquetas/pdf', { ...cuerpo, posicionInicial: posicion }),
+  });
+  const filtrosActivos = Object.fromEntries(Object.entries(filtros).filter(([, v]) => v));
+  const alternar = (id: string) =>
+    setSeleccion((s) => {
+      const n = new Set(s);
+      if (n.has(id)) n.delete(id);
+      else n.add(id);
+      return n;
+    });
+  const idsPagina = consulta.data?.datos.map((a) => a.id) ?? [];
+  const paginaSeleccionada = idsPagina.length > 0 && idsPagina.every((id) => seleccion.has(id));
 
   function cambiar(clave: string, valor: string) {
     const nuevos = new URLSearchParams(parametros);
@@ -177,6 +195,61 @@ export default function Activos() {
         </div>
       </div>
 
+      {puede('etiquetas:generar') && consulta.data && consulta.data.total > 0 && (
+        <div className="tarjeta mb-4 flex flex-wrap items-center gap-3 p-3 text-sm">
+          <span className="font-medium text-stone-700">Etiquetas QR:</span>
+          <Boton
+            variante="secundario"
+            disabled={!seleccion.size}
+            cargando={etiquetas.isPending}
+            onClick={() => etiquetas.mutate({ ids: [...seleccion] })}
+          >
+            Imprimir seleccionados ({seleccion.size})
+          </Boton>
+          <Boton
+            variante="secundario"
+            cargando={etiquetas.isPending}
+            disabled={consulta.data.total > 1000}
+            onClick={() => etiquetas.mutate({ filtros: filtrosActivos })}
+            title={
+              consulta.data.total > 1000
+                ? 'Aplique filtros: máximo 1.000 etiquetas por archivo'
+                : undefined
+            }
+          >
+            Imprimir todo el resultado ({consulta.data.total.toLocaleString('es-CO')})
+          </Boton>
+          <label className="flex items-center gap-2 text-stone-600">
+            Empezar en la casilla
+            <select
+              className="campo-texto w-20"
+              value={posicion}
+              onChange={(e) => setPosicion(Number(e.target.value))}
+              aria-label="Casilla inicial de la hoja de etiquetas"
+            >
+              {Array.from({ length: 30 }, (_, i) => (
+                <option key={i + 1} value={i + 1}>
+                  {i + 1}
+                </option>
+              ))}
+            </select>
+            <span className="text-xs text-stone-500">(hoja carta de 30 etiquetas)</span>
+          </label>
+          {seleccion.size > 0 && (
+            <button
+              type="button"
+              className="text-xs text-acento-700 hover:underline"
+              onClick={() => setSeleccion(new Set())}
+            >
+              Quitar selección
+            </button>
+          )}
+          {etiquetas.isError && (
+            <span className="text-red-700">{(etiquetas.error as ErrorApi).message}</span>
+          )}
+        </div>
+      )}
+
       {consulta.isError && <Aviso>{(consulta.error as Error).message}</Aviso>}
       {consulta.isLoading ? (
         <Cargando />
@@ -187,6 +260,25 @@ export default function Activos() {
               <table className="w-full text-left text-sm">
                 <thead className="border-b border-stone-200 bg-stone-50 text-xs font-semibold text-stone-600 uppercase">
                   <tr>
+                    {puede('etiquetas:generar') && (
+                      <th className="w-10 px-4 py-3">
+                        <input
+                          type="checkbox"
+                          className="size-4 accent-acento-700"
+                          aria-label="Seleccionar todos los de esta página"
+                          checked={paginaSeleccionada}
+                          onChange={() =>
+                            setSeleccion((s) => {
+                              const n = new Set(s);
+                              idsPagina.forEach((id) =>
+                                paginaSeleccionada ? n.delete(id) : n.add(id),
+                              );
+                              return n;
+                            })
+                          }
+                        />
+                      </th>
+                    )}
                     <th className="px-4 py-3">Código</th>
                     <th className="px-4 py-3">Equipo</th>
                     <th className="px-4 py-3">Serie</th>
@@ -200,6 +292,17 @@ export default function Activos() {
                 >
                   {consulta.data.datos.map((a) => (
                     <tr key={a.id} className="hover:bg-stone-50">
+                      {puede('etiquetas:generar') && (
+                        <td className="px-4 py-3">
+                          <input
+                            type="checkbox"
+                            className="size-4 accent-acento-700"
+                            aria-label={`Seleccionar ${a.codigo}`}
+                            checked={seleccion.has(a.id)}
+                            onChange={() => alternar(a.id)}
+                          />
+                        </td>
+                      )}
                       <td className="px-4 py-3 font-mono text-xs font-semibold whitespace-nowrap">
                         <Link
                           to={`/admin/activos/${a.id}`}
@@ -247,7 +350,7 @@ export default function Activos() {
                   ))}
                   {!consulta.data.datos.length && (
                     <tr>
-                      <td colSpan={6} className="px-4 py-12 text-center text-stone-500">
+                      <td colSpan={7} className="px-4 py-12 text-center text-stone-500">
                         {hayFiltros
                           ? 'Ningún activo coincide con los filtros.'
                           : 'Aún no hay activos registrados. Regístrelos uno a uno o importe el inventario heredado.'}
