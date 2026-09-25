@@ -158,10 +158,10 @@ Pendientes para sprints siguientes (§13): tablero, hoja de vida en escritorio y
 
 | Métrica | Valor |
 |---|---:|
-| Casos nuevos diseñados | 27 (19 backend, 3 frontend, 5 extremo a extremo) |
-| Aprobados en la 1.ª ejecución | 24 (88,9 %) |
-| Fallidos en la 1.ª ejecución | 3 (11,1 %): E2E-07, E2E-08 y E2E-09 (esta no llegó a ejecutarse) |
-| Casos acumulados al cierre (sprints 1 y 2) | 93, todos aprobados |
+| Casos nuevos diseñados | 28 (20 backend, 3 frontend, 5 extremo a extremo) |
+| Aprobados en la 1.ª ejecución | 25 (89,3 %) |
+| Fallidos en la 1.ª ejecución | 3 (10,7 %): E2E-07, E2E-08 y E2E-09 (esta no llegó a ejecutarse) |
+| Casos acumulados al cierre (sprints 1 y 2) | 94, todos aprobados |
 | Ejecuciones completas del backend en el sprint | 3 (1.ª: 73/73; 2.ª: 72/73 por CP-18; 3.ª: 73/73) |
 | Ejecuciones de la suite E2E completa en el sprint | 9, dos de ellas no llegaron a arrancar (ver tabla siguiente) |
 
@@ -191,7 +191,9 @@ Historia de la suite E2E (9 flujos: 4 del Sprint 1 + 5 del Sprint 2):
 | 6 | E2E-01, E2E-06, E2E-07 | Prueba | Espera del inicio de sesión demasiado corta con el equipo cargado; datos compartidos entre pruebas; botón buscado por texto parcial; mediciones que recargaban la página | Espera de 45 s; datos propios en cada prueba; búsqueda exacta; «Escanear otro» como en el uso real |
 | 7 | Pruebas del frontend | Infraestructura | Un archivo de pruebas volvió a no arrancar en 60 s (límite fijo de Vitest) con el equipo cargado | Todos los archivos comparten un solo proceso (`isolate: false`): el entorno se carga una vez |
 
-Por tipo: 2 fallas de la aplicación (rendimiento y robustez del escáner), 1 sin confirmar, 1 de documentación, 2 de pruebas y 1 de infraestructura.
+| 8 | Revisión del usuario (prueba manual) | Aplicación (usabilidad) | En una sesión abierta por el administrador sin participantes, una técnica solo veía «Volver»: no podía unirse, escanear ni cerrar (el servidor lo permitía, pero la pantalla no ofrecía cómo). Además, el «índice de discrepancia (parcial)» de 89,13 % en plena lectura parecía alarmante, porque todo lo no leído aún contaba como faltante; y decía «1 participantes» | Botones **Unirme a esta verificación** (para quien tiene permiso y no participa) y **Agregar participantes** (para quien participa). Mientras la sesión está abierta se muestra el **avance de lectura** y «Por encontrar»; el índice aparece al cerrar, como indica §5.7. Singular y plural correctos. Prueba nueva CP-85 |
+
+Por tipo: 3 fallas de la aplicación (rendimiento, robustez del escáner y usabilidad de la verificación), 1 sin confirmar, 1 de documentación, 2 de pruebas y 1 de infraestructura.
 
 ### Medición de RNF-03
 

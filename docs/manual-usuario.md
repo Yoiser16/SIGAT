@@ -137,6 +137,8 @@ Muestra el estado, la sede y el área, el responsable (con su teléfono para lla
 Una verificación compara lo que dice SIGAT con lo que realmente hay en una sede.
 
 1. **Abrir la sesión** (escritorio): **Inventario → Verificaciones → Nueva verificación**, elija la sede y marque a los compañeros que participarán. En ese momento SIGAT congela la lista de **activos esperados** de la sede (los que no están retirados ni en tránsito). Solo puede haber una sesión abierta por sede.
+   - Solo los **participantes** pueden leer equipos y cerrar la sesión. Si usted no fue incluido, abra la sesión en **Verificaciones** y pulse **Unirme a esta verificación**. Quien ya participa puede pulsar **Agregar participantes** para sumar a sus compañeros.
+   - Mientras la sesión está abierta se muestra el **avance de lectura** y cuántos equipos quedan **por encontrar**. El índice de discrepancia se calcula al cerrar.
 2. **Leer los equipos** (celular): en el inicio de campo aparece **Verificación en curso**. Escanee cada etiqueta; la cámara sigue activa para leer una tras otra. Cada lectura muestra una tarjeta de color, vibra y suena distinto según el resultado:
    - **Verde · Encontrado:** el equipo está registrado en esta sede.
    - **Ámbar · Encontrado con diferencia:** si el área o el responsable no coinciden, pulse **Área o responsable diferente** y escriba qué encontró.

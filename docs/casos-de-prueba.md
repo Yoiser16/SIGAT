@@ -120,14 +120,14 @@ Ejecución: 25/09/2026. Mismo entorno del Sprint 1. Las pruebas E2E se ejecutan 
 
 | Conjunto | Casos nuevos | Aprobados en 1.ª ejecución | Fallidos en 1.ª ejecución | Aprobados al cierre |
 |---|---:|---:|---:|---:|
-| Backend (Vitest + Supertest) | 19 | 19 | 0 | 19 |
+| Backend (Vitest + Supertest) | 20 | 20 | 0 | 20 |
 | Frontend (Vitest) | 3 | 3 | 0 | 3 |
 | Extremo a extremo (Playwright) | 5 | 2 | 3 (1 de ellos no llegó a ejecutarse) | 5 |
-| **Total del Sprint 2** | **27** | **24 (88,9 %)** | **3 (11,1 %)** | **27 (100 %)** |
+| **Total del Sprint 2** | **28** | **25 (89,3 %)** | **3 (10,7 %)** | **28 (100 %)** |
 
-**Regresión (casos del Sprint 1 durante el Sprint 2):** fallaron dos veces, ambas por defectos de las pruebas y no de la aplicación. (1) **CP-18** exigía exactamente 7 áreas en Itagüí, pero CP-44 crea un área ahí; al cambiar el orden de ejecución de los archivos, falló. Ahora verifica las áreas de la semilla por nombre. (2) **E2E-01** esperaba el primer inicio de sesión solo 15 s; con el equipo cargado, justo después de arrancar el servidor, tardó 7,6 s en responder y ~12 s en mostrar la página siguiente. La espera subió a 45 s. Total acumulado al cierre: **93 casos, 93 aprobados**.
+**Regresión (casos del Sprint 1 durante el Sprint 2):** fallaron dos veces, ambas por defectos de las pruebas y no de la aplicación. (1) **CP-18** exigía exactamente 7 áreas en Itagüí, pero CP-44 crea un área ahí; al cambiar el orden de ejecución de los archivos, falló. Ahora verifica las áreas de la semilla por nombre. (2) **E2E-01** esperaba el primer inicio de sesión solo 15 s; con el equipo cargado, justo después de arrancar el servidor, tardó 7,6 s en responder y ~12 s en mostrar la página siguiente. La espera subió a 45 s. Total acumulado al cierre: **94 casos, 94 aprobados**.
 
-Casos por HU: HU-10: 2 · HU-11: 5 · HU-12: 2 · HU-13: 3 · HU-14: 8 · HU-15: 1 · HU-16: 5 · HU-17: 5. Un caso puede cubrir varias HU; la lógica base de HU-10 también se probó en el Sprint 1 (CP-29 y CP-33).
+Casos por HU: HU-10: 2 · HU-11: 5 · HU-12: 2 · HU-13: 3 · HU-14: 8 · HU-15: 1 · HU-16: 6 · HU-17: 5. Un caso puede cubrir varias HU; la lógica base de HU-10 también se probó en el Sprint 1 (CP-29 y CP-33).
 
 ### Backend
 
@@ -152,6 +152,7 @@ Casos por HU: HU-10: 2 · HU-11: 5 · HU-12: 2 · HU-13: 3 · HU-14: 8 · HU-15:
 | CP-79 | HU-17 | Cierre y conciliación | 8 esperados: 5 encontrados, 1 con diferencia, 2 faltantes; 2 h × 2 participantes | Índice 37,5 %; 4 horas-técnico; lista de faltantes; acciones sugeridas | Aprobado | — | Aprobado |
 | CP-80 | HU-17 | Sesión cerrada | Lectura y cierre después de cerrar | 409; evento de bitácora con los totales; se puede abrir una nueva | Aprobado | — | Aprobado |
 | CP-81 | HU-14 | Verificaciones en la hoja de vida | Activo leído con diferencia | Aparece la lectura con su resultado | Aprobado | — | Aprobado |
+| CP-85 | HU-16 | Unirse a una sesión abierta | Coordinador que no participa; luego CONSULTA | Antes de unirse: 403 al leer; se une (200) y ya registra lecturas (201); CONSULTA no puede unirse (403) | Aprobado | Caso agregado tras la revisión del usuario (ver registro, falla n.º 8) | Aprobado |
 
 ### Frontend
 
