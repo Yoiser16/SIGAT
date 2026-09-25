@@ -20,6 +20,14 @@ Todos los comandos de este documento son para **PowerShell en Windows** (termina
 
 Si falta Node.js: `winget install OpenJS.NodeJS.LTS`. Si falta Git: `winget install Git.Git`. Cierre y vuelva a abrir VS Code después de instalar.
 
+**Si PowerShell muestra «No se puede cargar el archivo …\npm.ps1 porque la ejecución de scripts está deshabilitada»:** Windows bloquea los scripts de PowerShell por defecto. Permítalos solo para su usuario (una sola vez, no requiere administrador) y vuelva a abrir la terminal:
+
+```powershell
+Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned
+```
+
+Si prefiere no cambiar esa configuración, use `npm.cmd` en lugar de `npm` en todos los comandos (por ejemplo, `npm.cmd run dev`).
+
 ## 2. Instalar PostgreSQL en Windows
 
 1. Descargue el instalador oficial de <https://www.postgresql.org/download/windows/> (enlace *Download the installer*, de EDB) y ejecútelo.
