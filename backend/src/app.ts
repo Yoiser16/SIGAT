@@ -3,6 +3,7 @@ import express from 'express';
 import helmet from 'helmet';
 import swaggerUi from 'swagger-ui-express';
 import { rutasActivos } from './modules/activos/activos.rutas.js';
+import { rutasEtiquetas } from './modules/activos/etiquetas.rutas.js';
 import { rutasImportacion } from './modules/activos/importacion.rutas.js';
 import { rutasAuth } from './modules/auth/auth.rutas.js';
 import { rutasUsuarios } from './modules/auth/usuarios.rutas.js';
@@ -10,6 +11,7 @@ import { rutasAreas } from './modules/catalogos/areas.rutas.js';
 import { rutasCategorias } from './modules/catalogos/categorias.rutas.js';
 import { rutasColaboradores } from './modules/catalogos/colaboradores.rutas.js';
 import { rutasSedes } from './modules/catalogos/sedes.rutas.js';
+import { rutasVerificaciones } from './modules/verificacion/verificacion.rutas.js';
 import { manejadorErrores, rutaNoEncontrada } from './shared/errores.js';
 import { documentoOpenApi } from './shared/openapi.js';
 
@@ -37,6 +39,8 @@ export function crearApp() {
   api.use('/categorias', rutasCategorias);
   api.use('/activos', rutasActivos);
   api.use('/importacion', rutasImportacion);
+  api.use('/etiquetas', rutasEtiquetas);
+  api.use('/verificaciones', rutasVerificaciones);
 
   // Documentación OpenAPI (RNF-06). Swagger UI necesita estilos y scripts en línea.
   api.use(

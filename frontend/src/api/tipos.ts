@@ -149,3 +149,129 @@ export interface Activo {
   } | null;
   contrato: { id: string; numero: string } | null;
 }
+
+// ───────────── Sprint 2 ─────────────
+
+export type ResultadoLectura =
+  'ENCONTRADO' | 'ENCONTRADO_CON_DIFERENCIA' | 'OTRA_SEDE' | 'NO_REGISTRADO';
+
+export interface EventoHojaDeVida {
+  id: string;
+  fecha: string;
+  accion: string;
+  valoresAnteriores: Record<string, unknown> | null;
+  valoresNuevos: Record<string, unknown> | null;
+  usuario: string;
+}
+
+export interface HojaDeVida {
+  activo: Omit<Activo, 'responsable' | 'contrato'> & {
+    responsable:
+      | (NonNullable<Activo['responsable']> & {
+          correo: string | null;
+          telefono: string | null;
+          area: { nombre: string };
+        })
+      | null;
+    contrato: {
+      id: string;
+      numero: string;
+      fechaInicio: string;
+      fechaFin: string;
+      proveedor: { razonSocial: string; nit: string };
+    } | null;
+  };
+  garantia: { vigente: boolean; diasRestantes: number } | null;
+  eventos: EventoHojaDeVida[];
+  verificaciones: {
+    id: string;
+    fecha: string;
+    resultado: ResultadoLectura;
+    detalleDiferencia: string | null;
+    sesion: { id: string; estado: 'ABIERTA' | 'CERRADA'; sede: { codigo: string; nombre: string } };
+  }[];
+}
+
+export interface ActivoResumido {
+  id: string;
+  codigo: string;
+  marca: string;
+  modelo: string;
+  serie: string | null;
+  estado: EstadoActivo;
+  sede: { codigo: string; nombre: string };
+  area: { nombre: string } | null;
+  responsable: { nombres: string; apellidos: string; documento: string } | null;
+  categoria: { nombre: string };
+}
+
+export interface Lectura {
+  id: string;
+  codigoLeido: string;
+  activoId: string | null;
+  resultado: ResultadoLectura;
+  detalleDiferencia: string | null;
+  fecha: string;
+  activo: ActivoResumido | null;
+  leidoPor?: { colaborador: { nombres: string; apellidos: string } };
+}
+
+export interface ResumenVerificacion {
+  totalEsperados: number;
+  totalEncontrados: number;
+  totalConDiferencia: number;
+  totalFaltantes: number;
+  totalOtraSede: number;
+  totalNoRegistrados: number;
+  indiceDiscrepancia: number;
+  horasTecnico: number;
+}
+
+interface PersonaUsuario {
+  id: string;
+  correo: string;
+  colaborador: { nombres: string; apellidos: string };
+}
+
+export interface SesionVerificacion {
+  id: string;
+  estado: 'ABIERTA' | 'CERRADA';
+  inicio: string;
+  fin: string | null;
+  sede: { id: string; codigo: string; nombre: string };
+  creadaPor: PersonaUsuario;
+  participantes: (PersonaUsuario & { rol: Rol })[];
+  resumen: ResumenVerificacion;
+  lecturas: Lectura[];
+  conciliacion: {
+    encontrados: Lectura[];
+    conDiferencia: Lectura[];
+    faltantes: ActivoResumido[];
+    otraSede: Lectura[];
+    noRegistrados: Lectura[];
+    accionesSugeridas: Record<
+      'FALTANTE' | 'ENCONTRADO_CON_DIFERENCIA' | 'OTRA_SEDE' | 'NO_REGISTRADO',
+      string
+    >;
+  };
+}
+
+export interface SesionListado {
+  id: string;
+  estado: 'ABIERTA' | 'CERRADA';
+  inicio: string;
+  fin: string | null;
+  sede: { codigo: string; nombre: string };
+  creadaPor: { colaborador: { nombres: string; apellidos: string } };
+  totalEsperados: number;
+  totalFaltantes: number;
+  indiceDiscrepancia: string | null;
+  horasTecnico: string | null;
+  _count: { participantes: number; lecturas: number };
+}
+
+export interface RespuestaLectura {
+  repetida: boolean;
+  lectura: Lectura;
+  resumen: ResumenVerificacion;
+}
