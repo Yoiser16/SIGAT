@@ -39,7 +39,25 @@ describe('HU-03 Sedes y áreas', () => {
     const areas = await api()
       .get(`/api/areas?sedeId=${itagui.id}`)
       .set('Cookie', await sesionDe('CONSULTA'));
-    expect(areas.body).toHaveLength(7);
+    // Se verifican por nombre: otras pruebas pueden haber creado áreas adicionales antes.
+    expect(areas.body.map((a: { nombre: string }) => a.nombre)).toEqual(
+      expect.arrayContaining([
+        'Gerencia',
+        'Administrativa y Financiera',
+        'Comercial',
+        'Bodega',
+        'TI',
+        'Talento Humano',
+        'Compras',
+      ]),
+    );
+    const todas = await prisma.area.count({
+      where: {
+        nombre: { in: ['Bodega', 'Despachos', 'Sala comercial'] },
+        sede: { codigo: { in: ['RIO', 'BEL', 'ENV'] } },
+      },
+    });
+    expect(todas).toBe(4); // 11 áreas en total: 7 en Itagüí + Bodega y Despachos (RIO) + Sala comercial (BEL y ENV)
   });
 
   it('CP-19 [HU-03] ADMIN crea y edita una sede; valida código de 3 letras y código único', async () => {

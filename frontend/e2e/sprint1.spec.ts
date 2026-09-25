@@ -4,24 +4,10 @@
  */
 import { expect, test, type Page } from '@playwright/test';
 import path from 'node:path';
+import { CAPTURAS } from './constantes';
+import { ingresar } from './utilidades';
 
-const CONTRASENA = 'Altovalle2026*';
-const CAPTURAS = path.join('..', 'docs', 'capturas');
 const ARCHIVO_LEGACY = path.join('..', 'data', 'legacy', 'inventario_ti_2025.xlsx');
-
-async function ingresar(
-  page: Page,
-  correo: string,
-  contrasena = CONTRASENA,
-  { esperarIngreso = true } = {},
-) {
-  await page.goto('/login');
-  await page.getByLabel('Correo').fill(correo);
-  await page.getByLabel('Contraseña').fill(contrasena);
-  await page.getByRole('button', { name: 'Ingresar' }).click();
-  // Espera a que termine el inicio de sesión antes de navegar a otra página.
-  if (esperarIngreso) await expect(page).not.toHaveURL(/\/login/);
-}
 
 async function salir(page: Page) {
   await page.getByRole('button', { name: 'Cerrar sesión' }).click();

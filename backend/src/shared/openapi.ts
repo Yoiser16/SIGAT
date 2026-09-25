@@ -33,7 +33,7 @@ export const documentoOpenApi = {
   openapi: '3.0.3',
   info: {
     title: 'SIGAT — API REST',
-    version: '0.1.0 (Sprint 1)',
+    version: '0.2.0 (Sprint 2)',
     description:
       'Sistema Integral de Gestión de Activos Tecnológicos con identificación QR — Distribuciones Altovalle S.A.S.\n\n' +
       'La sesión viaja en una cookie httpOnly (`sigat_sesion`) que se obtiene con `POST /auth/login`. ' +
@@ -46,6 +46,9 @@ export const documentoOpenApi = {
     { name: 'Catálogos', description: 'HU-03, HU-04, HU-05 (RF-02)' },
     { name: 'Activos', description: 'HU-06, HU-07 (RF-02, RF-03)' },
     { name: 'Importación', description: 'HU-08 (RF-02)' },
+    { name: 'Etiquetas QR', description: 'HU-10, HU-11 (RF-03)' },
+    { name: 'Hoja de vida', description: 'HU-13, HU-14 (RF-04)' },
+    { name: 'Verificación', description: 'HU-16, HU-17 (RF-07)' },
   ],
   components: {
     securitySchemes: { cookieSesion: { type: 'apiKey', in: 'cookie', name: 'sigat_sesion' } },
@@ -550,6 +553,177 @@ export const documentoOpenApi = {
         responses: {
           200: respuesta('Análisis con filas válidas, duplicadas, serie incompleta y responsables'),
           ...errores,
+        },
+      },
+    },
+    '/activos/codigo/{codigo}': {
+      get: {
+        tags: ['Hoja de vida'],
+        summary: 'Buscar un activo por código (HU-13)',
+        description:
+          'Acepta el código en mayúsculas o minúsculas, o la URL completa de la etiqueta.',
+        parameters: [
+          {
+            name: 'codigo',
+            in: 'path',
+            required: true,
+            schema: { type: 'string', example: 'ALT-TAB-0042' },
+          },
+        ],
+        responses: {
+          200: respuesta('Activo', ref('Activo')),
+          400: respuesta('Formato no válido', ref('Error')),
+          404: respuesta('No existe', ref('Error')),
+        },
+      },
+    },
+    '/activos/{referencia}/hoja-de-vida': {
+      get: {
+        tags: ['Hoja de vida'],
+        summary: 'Hoja de vida del activo (HU-14)',
+        description:
+          'Una sola respuesta con datos, responsable, garantía, contrato, línea de tiempo (bitácora) y verificaciones. El parámetro «referencia» es el id o el código.',
+        parameters: [
+          { name: 'referencia', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: {
+          200: respuesta('Hoja de vida'),
+          401: errores[401],
+          404: respuesta('No existe', ref('Error')),
+        },
+      },
+    },
+    '/etiquetas/pdf': {
+      post: {
+        tags: ['Etiquetas QR'],
+        summary: 'PDF de etiquetas QR, por activo o por lote (HU-11)',
+        description:
+          'Etiquetas de 50 × 25 mm en hoja carta de 3 × 10. El QR (nivel Q) contiene {URL_PUBLICA}/a/{codigo}. Máximo 1.000 etiquetas.',
+        requestBody: {
+          required: true,
+          content: json({
+            type: 'object',
+            properties: {
+              ids: { type: 'array', items: uuidQ },
+              filtros: { type: 'object', description: 'Los mismos filtros de GET /activos' },
+              posicionInicial: { type: 'integer', minimum: 1, maximum: 30, default: 1 },
+            },
+          }),
+        },
+        responses: {
+          200: {
+            description: 'PDF',
+            content: { 'application/pdf': { schema: { type: 'string', format: 'binary' } } },
+          },
+          ...errores,
+        },
+      },
+    },
+    '/verificaciones': {
+      get: {
+        tags: ['Verificación'],
+        summary: 'Listar sesiones de verificación',
+        parameters: [
+          consulta('sedeId', uuidQ),
+          consulta('estado', { type: 'string', enum: ['ABIERTA', 'CERRADA'] }),
+          consulta('participante', { type: 'string', enum: ['yo'] }),
+        ],
+        responses: { 200: respuesta('Sesiones'), 401: errores[401] },
+      },
+      post: {
+        tags: ['Verificación'],
+        summary: 'Abrir sesión por sede y congelar la lista de esperados (HU-16)',
+        requestBody: {
+          required: true,
+          content: json({
+            type: 'object',
+            required: ['sedeId'],
+            properties: { sedeId: uuidQ, participantesIds: { type: 'array', items: uuidQ } },
+          }),
+        },
+        responses: {
+          201: respuesta('Sesión abierta'),
+          409: respuesta('Ya hay una sesión abierta en la sede', ref('Error')),
+          ...errores,
+        },
+      },
+    },
+    '/verificaciones/participantes-disponibles': {
+      get: {
+        tags: ['Verificación'],
+        summary: 'Usuarios que pueden participar',
+        responses: { 200: respuesta('Usuarios') },
+      },
+    },
+    '/verificaciones/{id}': {
+      get: {
+        tags: ['Verificación'],
+        summary: 'Sesión con resumen y conciliación (en vivo si está abierta)',
+        parameters: idPath,
+        responses: { 200: respuesta('Sesión'), 404: respuesta('No existe', ref('Error')) },
+      },
+    },
+    '/verificaciones/{id}/participantes': {
+      post: {
+        tags: ['Verificación'],
+        summary: 'Agregar participantes',
+        parameters: idPath,
+        requestBody: {
+          content: json({
+            type: 'object',
+            properties: { usuarioIds: { type: 'array', items: uuidQ } },
+          }),
+        },
+        responses: { 200: respuesta('Sesión') },
+      },
+    },
+    '/verificaciones/{id}/lecturas': {
+      post: {
+        tags: ['Verificación'],
+        summary: 'Registrar una lectura (HU-16)',
+        description:
+          'Resultado: ENCONTRADO, OTRA_SEDE o NO_REGISTRADO. Una lectura repetida responde 200 con repetida=true y no se cuenta dos veces.',
+        parameters: idPath,
+        requestBody: {
+          required: true,
+          content: json({
+            type: 'object',
+            properties: {
+              texto: { type: 'string', description: 'URL de la etiqueta o código' },
+              sinEtiqueta: { type: 'string', description: 'Descripción de un equipo sin etiqueta' },
+            },
+          }),
+        },
+        responses: {
+          201: respuesta('Lectura registrada y resumen'),
+          200: respuesta('Lectura repetida (ignorada)'),
+          403: respuesta('No es participante', ref('Error')),
+          409: respuesta('Sesión cerrada', ref('Error')),
+        },
+      },
+    },
+    '/verificaciones/{id}/lecturas/{lecturaId}/diferencia': {
+      post: {
+        tags: ['Verificación'],
+        summary: 'Marcar «área o responsable diferente» (ENCONTRADO_CON_DIFERENCIA)',
+        parameters: [...idPath, { name: 'lecturaId', in: 'path', required: true, schema: uuidQ }],
+        requestBody: {
+          required: true,
+          content: json({ type: 'object', properties: { detalle: { type: 'string' } } }),
+        },
+        responses: { 200: respuesta('Lectura actualizada') },
+      },
+    },
+    '/verificaciones/{id}/cerrar': {
+      post: {
+        tags: ['Verificación'],
+        summary: 'Cerrar la sesión y calcular la conciliación (HU-17)',
+        description:
+          'Índice de discrepancia = (faltantes + con diferencia) ÷ esperados × 100. Horas-técnico = duración × participantes.',
+        parameters: idPath,
+        responses: {
+          200: respuesta('Sesión cerrada con totales'),
+          409: respuesta('Ya estaba cerrada', ref('Error')),
         },
       },
     },
