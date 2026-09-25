@@ -1,0 +1,225 @@
+// SIGAT — Modelo de datos (coincide con la Tabla 6 del informe).
+// Cada sprint agrega las entidades que necesita mediante una migración versionada.
+
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ───────────── Enumeraciones ─────────────
+
+enum Rol {
+  ADMIN
+  COORDINADOR
+  TECNICO
+  CONSULTA
+}
+
+enum EstadoActivo {
+  DISPONIBLE
+  ASIGNADO
+  EN_MANTENIMIENTO
+  EN_TRANSITO
+  DADO_DE_BAJA
+  DEVUELTO_PROVEEDOR
+}
+
+enum Propiedad {
+  PROPIO
+  ARRENDADO
+}
+
+// ───────────── Catálogos ─────────────
+
+model Sede {
+  id            String   @id @default(uuid()) @db.Uuid
+  codigo        String   @unique @db.VarChar(3)
+  nombre        String
+  direccion     String
+  ciudad        String
+  activa        Boolean  @default(true)
+  creadoEn      DateTime @default(now())
+  actualizadoEn DateTime @updatedAt
+
+  areas       Area[]
+  activos     Activo[]
+  lineasBase  LineaBase[]
+}
+
+model Area {
+  id            String   @id @default(uuid()) @db.Uuid
+  nombre        String
+  sedeId        String   @db.Uuid
+  creadoEn      DateTime @default(now())
+  actualizadoEn DateTime @updatedAt
+
+  sede          Sede          @relation(fields: [sedeId], references: [id])
+  colaboradores Colaborador[]
+  activos       Activo[]
+
+  @@unique([nombre, sedeId])
+}
+
+model Colaborador {
+  id            String   @id @default(uuid()) @db.Uuid
+  documento     String   @unique
+  nombres       String
+  apellidos     String
+  cargo         String
+  areaId        String   @db.Uuid
+  correo        String?
+  telefono      String?
+  activo        Boolean  @default(true) // estado laboral
+  creadoEn      DateTime @default(now())
+  actualizadoEn DateTime @updatedAt
+
+  area            Area     @relation(fields: [areaId], references: [id])
+  usuario         Usuario?
+  activosACargo   Activo[]
+
+  @@index([apellidos, nombres])
+}
+
+model Usuario {
+  id                    String    @id @default(uuid()) @db.Uuid
+  correo                String    @unique
+  hashContrasena        String
+  rol                   Rol
+  colaboradorId         String    @unique @db.Uuid
+  activo                Boolean   @default(true)
+  ultimoAcceso          DateTime?
+  // HU-02: la contraseña temporal obliga a cambiarla en el primer ingreso
+  debeCambiarContrasena Boolean   @default(true)
+  creadoEn              DateTime  @default(now())
+  actualizadoEn         DateTime  @updatedAt
+
+  colaborador Colaborador       @relation(fields: [colaboradorId], references: [id])
+  eventos     EventoAuditoria[]
+}
+
+model Categoria {
+  id                          String   @id @default(uuid()) @db.Uuid
+  nombre                      String   @unique
+  prefijo                     String   @unique @db.VarChar(3)
+  frecuenciaMantenimientoDias Int?
+  ultimoConsecutivo           Int      @default(0)
+  creadoEn                    DateTime @default(now())
+  actualizadoEn               DateTime @updatedAt
+
+  activos Activo[]
+}
+
+// ───────────── Activos ─────────────
+
+model Activo {
+  id               String       @id @default(uuid()) @db.Uuid
+  codigo           String       @unique // ALT-{PREFIJO}-{0000}, inmutable
+  categoriaId      String       @db.Uuid
+  marca            String
+  modelo           String
+  serie            String?      @unique
+  especificaciones Json         @default("{}")
+  valorCompra      Decimal?     @db.Decimal(14, 2)
+  fechaCompra      DateTime?    @db.Date
+  fechaFinGarantia DateTime?    @db.Date
+  propiedad        Propiedad    @default(PROPIO)
+  contratoId       String?      @db.Uuid
+  estado           EstadoActivo @default(DISPONIBLE)
+  sedeId           String       @db.Uuid
+  areaId           String?      @db.Uuid
+  responsableId    String?      @db.Uuid
+  requiereRevision Boolean      @default(false)
+  observaciones    String?
+  creadoEn         DateTime     @default(now())
+  actualizadoEn    DateTime     @updatedAt
+
+  categoria   Categoria              @relation(fields: [categoriaId], references: [id])
+  contrato    ContratoArrendamiento? @relation(fields: [contratoId], references: [id])
+  sede        Sede                   @relation(fields: [sedeId], references: [id])
+  area        Area?                  @relation(fields: [areaId], references: [id])
+  responsable Colaborador?           @relation(fields: [responsableId], references: [id])
+
+  // Índices exigidos por RNF-03 (codigo y serie ya son únicos, lo que crea su índice)
+  @@index([sedeId])
+  @@index([responsableId])
+  @@index([estado])
+  @@index([categoriaId])
+}
+
+// ───────────── Arrendamiento ─────────────
+// En el Sprint 1 solo se crean las tablas y la semilla (§11.1); su gestión llega en el Sprint 4.
+
+model Proveedor {
+  id            String   @id @default(uuid()) @db.Uuid
+  nit           String   @unique
+  razonSocial   String
+  contacto      String
+  correo        String
+  telefono      String
+  creadoEn      DateTime @default(now())
+  actualizadoEn DateTime @updatedAt
+
+  contratos ContratoArrendamiento[]
+}
+
+model ContratoArrendamiento {
+  id                    String   @id @default(uuid()) @db.Uuid
+  numero                String   @unique
+  proveedorId           String   @db.Uuid
+  fechaInicio           DateTime @db.Date
+  fechaFin              DateTime @db.Date
+  canonMensual          Decimal  @db.Decimal(14, 2)
+  condicionesDevolucion String
+  activo                Boolean  @default(true)
+  creadoEn              DateTime @default(now())
+  actualizadoEn         DateTime @updatedAt
+
+  proveedor Proveedor @relation(fields: [proveedorId], references: [id])
+  activos   Activo[]
+}
+
+// ───────────── Auditoría (RF-13) ─────────────
+// Solo inserción: un trigger de PostgreSQL impide UPDATE y DELETE (ver migración).
+
+model EventoAuditoria {
+  id                String   @id @default(uuid()) @db.Uuid
+  fecha             DateTime @default(now())
+  usuarioId         String?  @db.Uuid
+  accion            String // CREAR, ACTUALIZAR, ELIMINAR_LOGICO, INICIAR_SESION, INICIO_SESION_FALLIDO, ...
+  entidad           String
+  entidadId         String?
+  valoresAnteriores Json?
+  valoresNuevos     Json?
+  ip                String?
+
+  usuario Usuario? @relation(fields: [usuarioId], references: [id])
+
+  @@index([entidad, entidadId])
+  @@index([fecha])
+  @@index([usuarioId])
+}
+
+// ───────────── Indicadores ─────────────
+// Valores del diagnóstico (diciembre de 2025) para comparar en el tablero (Sprint 5).
+
+model LineaBase {
+  id            String   @id @default(uuid()) @db.Uuid
+  indicador     String
+  sedeId        String?  @db.Uuid
+  valor         Decimal  @db.Decimal(10, 2)
+  unidad        String
+  fuente        String
+  fecha         DateTime @db.Date
+  creadoEn      DateTime @default(now())
+  actualizadoEn DateTime @updatedAt
+
+  sede Sede? @relation(fields: [sedeId], references: [id])
+
+  @@index([indicador])
+}
