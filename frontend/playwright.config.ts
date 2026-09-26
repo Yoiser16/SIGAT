@@ -65,7 +65,7 @@ export default defineConfig({
       cwd: path.join('..', 'backend'),
       url: 'http://localhost:3100/api/salud',
       reuseExistingServer: false,
-      timeout: 120_000,
+      timeout: 300_000, // el equipo de desarrollo es lento cuando está cargado
       env: {
         PORT: '3100',
         DATABASE_URL: urlPruebas,
@@ -73,13 +73,16 @@ export default defineConfig({
         RUTA_STORAGE,
         BCRYPT_COSTO: '10',
         URL_PUBLICA: 'http://localhost:5174',
+        // Sin servidor SMTP ni tarea de las 07:00: el correo de alertas se guarda como .eml.
+        SMTP_DESACTIVADO: 'true',
+        ALERTAS_DIARIAS: 'false',
       },
     },
     {
       command: 'npx vite build && npx vite preview --port 5174 --strictPort',
       url: 'http://localhost:5174/login',
       reuseExistingServer: false,
-      timeout: 240_000,
+      timeout: 300_000,
       env: { SIGAT_API_URL: 'http://localhost:3100' },
     },
   ],

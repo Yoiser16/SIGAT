@@ -29,7 +29,9 @@ test('E2E-01 [HU-01][HU-08] importación del inventario heredado con el asistent
 
   const cifra = (etiqueta: string) =>
     page.locator('.tarjeta', { hasText: etiqueta }).locator('div').first();
-  await expect(cifra('Filas leídas')).toHaveText('445');
+  // El análisis de 445 filas y las 54 listas de responsables pueden tardar más de 15 s en un
+  // equipo cargado (Sprint 4: 6,5 s de servidor más el dibujo de la tabla).
+  await expect(cifra('Filas leídas')).toHaveText('445', { timeout: 45_000 });
   await expect(cifra('Se importarán')).toHaveText('436');
   await expect(cifra('Duplicadas (se descartan)')).toHaveText('9');
   await expect(cifra('Serie incompleta (revisión)')).toHaveText('23');

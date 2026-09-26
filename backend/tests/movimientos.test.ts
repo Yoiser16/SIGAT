@@ -56,14 +56,11 @@ describe('HU-18 / HU-19 / HU-20 Asignación con acta firmada', () => {
     });
     const cookie = await sesionDe('TECNICO');
 
-    const m = await api()
-      .post('/api/movimientos/asignacion')
-      .set('Cookie', cookie)
-      .send({
-        activoId: activo.id,
-        colaboradorId: colaborador.id,
-        observaciones: 'Entrega para ruta norte',
-      });
+    const m = await api().post('/api/movimientos/asignacion').set('Cookie', cookie).send({
+      activoId: activo.id,
+      colaboradorId: colaborador.id,
+      observaciones: 'Entrega para ruta norte',
+    });
     expect(m.status).toBe(201);
     expect(m.body.tipo).toBe('ASIGNACION');
     // Pendiente de firma: el activo todavía no cambia.
