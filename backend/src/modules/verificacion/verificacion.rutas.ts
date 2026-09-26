@@ -92,7 +92,7 @@ rutasVerificaciones.get('/:id/reporte', requierePermiso('tablero:ver'), async (r
       accion: 'EXPORTAR',
       entidad: 'SesionVerificacion',
       entidadId: sesion.id,
-      nuevos: { formato, sede: sesion.sede.nombre },
+      nuevos: { formato: formato === 'pdf' ? 'PDF' : 'Excel', sede: sesion.sede.nombre },
     }),
   );
   res

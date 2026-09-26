@@ -3,6 +3,7 @@ import { Fragment, useState } from 'react';
 import { api } from '../../api/cliente';
 import type { EventoBitacora, Pagina } from '../../api/tipos';
 import { Cargando, EncabezadoPagina, Insignia, Paginacion } from '../../components/ui';
+import { describirIp, filasCambio, nombreEntidad } from '../../lib/bitacora';
 import { formatearFechaHora, nombreCompleto } from '../../lib/formato';
 
 const NOMBRES_ACCION: Record<string, string> = {
@@ -26,15 +27,36 @@ const COLORES_ACCION: Record<string, string> = {
 
 const TAMANO = 25;
 
-function Valores({ titulo, valores }: { titulo: string; valores: Record<string, unknown> | null }) {
-  if (!valores || !Object.keys(valores).length) return null;
+/** Detalle del evento en lenguaje de usuario: dato, valor anterior y valor nuevo. */
+function Cambios({ e }: { e: EventoBitacora }) {
+  const filas = filasCambio(e.valoresAnteriores, e.valoresNuevos);
+  const conAntes = filas.some((f) => f.antes !== null);
+  const conDespues = filas.some((f) => f.despues !== null);
   return (
-    <div className="min-w-0 flex-1">
-      <div className="mb-1 text-xs font-semibold text-stone-500 uppercase">{titulo}</div>
-      <pre className="max-h-64 overflow-auto rounded bg-stone-50 p-2 text-xs whitespace-pre-wrap break-all">
-        {JSON.stringify(valores, null, 2)}
-      </pre>
-    </div>
+    <table className="w-full rounded bg-stone-50 text-sm">
+      <thead className="text-left text-xs text-stone-500">
+        <tr>
+          <th className="px-3 py-2 font-semibold">Dato</th>
+          {conAntes && (
+            <th className="px-3 py-2 font-semibold">{conDespues ? 'Antes' : 'Valor'}</th>
+          )}
+          {conDespues && (
+            <th className="px-3 py-2 font-semibold">{conAntes ? 'Después' : 'Valor'}</th>
+          )}
+        </tr>
+      </thead>
+      <tbody>
+        {filas.map((f) => (
+          <tr key={f.campo} className="border-t border-stone-200 align-top">
+            <td className="px-3 py-1.5 font-medium text-stone-700">{f.campo}</td>
+            {conAntes && (
+              <td className="px-3 py-1.5 break-words text-stone-600">{f.antes ?? '—'}</td>
+            )}
+            {conDespues && <td className="px-3 py-1.5 break-words">{f.despues ?? '—'}</td>}
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }
 
@@ -107,7 +129,7 @@ export default function Bitacora() {
             <option value="">Todas</option>
             {opciones.data?.entidades.map((e) => (
               <option key={e} value={e}>
-                {e}
+                {nombreEntidad(e)}
               </option>
             ))}
           </select>
@@ -162,7 +184,7 @@ export default function Bitacora() {
                 <th>Usuario</th>
                 <th>Acción</th>
                 <th>Entidad</th>
-                <th>IP</th>
+                <th>Equipo (IP)</th>
                 <th className="sr-only">Detalle</th>
               </tr>
             </thead>
@@ -181,15 +203,8 @@ export default function Bitacora() {
                         {NOMBRES_ACCION[e.accion] ?? e.accion}
                       </Insignia>
                     </td>
-                    <td>
-                      {e.entidad}
-                      {e.entidadId && (
-                        <div className="font-mono text-xs text-stone-500">
-                          {e.entidadId.slice(0, 8)}…
-                        </div>
-                      )}
-                    </td>
-                    <td className="text-xs text-stone-500">{e.ip ?? '—'}</td>
+                    <td>{nombreEntidad(e.entidad)}</td>
+                    <td className="text-xs text-stone-500">{describirIp(e.ip)}</td>
                     <td className="text-right">
                       {(e.valoresAnteriores || e.valoresNuevos) && (
                         <button
@@ -198,7 +213,7 @@ export default function Bitacora() {
                           aria-expanded={abierto === e.id}
                           onClick={() => setAbierto(abierto === e.id ? null : e.id)}
                         >
-                          {abierto === e.id ? 'Ocultar' : 'Ver cambios'}
+                          {abierto === e.id ? 'Ocultar' : 'Ver detalle'}
                         </button>
                       )}
                     </td>
@@ -206,10 +221,7 @@ export default function Bitacora() {
                   {abierto === e.id && (
                     <tr>
                       <td colSpan={6}>
-                        <div className="flex flex-col gap-3 sm:flex-row">
-                          <Valores titulo="Valores anteriores" valores={e.valoresAnteriores} />
-                          <Valores titulo="Valores nuevos" valores={e.valoresNuevos} />
-                        </div>
+                        <Cambios e={e} />
                       </td>
                     </tr>
                   )}

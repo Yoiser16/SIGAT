@@ -87,8 +87,10 @@ test('E2E-17 [HU-35][HU-36][HU-37] exportar el inventario filtrado y ver la expo
   await page.getByLabel('Acción').selectOption({ label: 'Exportación' });
   const fila = page.locator('tr', { hasText: 'Activos' }).first();
   await expect(fila).toContainText('Exportación');
-  await fila.getByRole('button', { name: 'Ver cambios' }).click();
-  await expect(page.getByText(`"registros": ${total}`).first()).toBeVisible();
+  await fila.getByRole('button', { name: 'Ver detalle' }).click();
+  await expect(page.locator('tr', { hasText: 'Registros exportados' }).first()).toContainText(
+    String(total),
+  );
   await page.screenshot({ path: path.join(CAPTURAS, 'bitacora.png'), fullPage: true });
 });
 

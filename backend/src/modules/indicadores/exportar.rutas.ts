@@ -37,6 +37,60 @@ const formato = z.object({ formato: z.enum(['xlsx', 'csv'], 'Use formato=xlsx o 
 const sinPaginacion = { pagina: undefined, tamano: undefined };
 const PESOS = '"$" #,##0';
 
+const VISTAS: Record<string, string> = {
+  proximos: 'Próximos',
+  vencidos: 'Vencidos',
+  ejecutados: 'Ejecutados',
+  todos: 'Todos',
+};
+
+/**
+ * Filtros aplicados, en términos que entiende quien lee la bitácora: nombres en vez
+ * de identificadores y sin los valores por defecto (orden por código ascendente).
+ */
+async function filtrosLegibles(f: Record<string, unknown>) {
+  const id = (k: string) => (typeof f[k] === 'string' ? (f[k] as string) : undefined);
+  const [sede, area, categoria, colaborador, activo] = await Promise.all([
+    id('sedeId') ? prisma.sede.findUnique({ where: { id: id('sedeId') } }) : null,
+    id('areaId') ? prisma.area.findUnique({ where: { id: id('areaId') } }) : null,
+    id('categoriaId') ? prisma.categoria.findUnique({ where: { id: id('categoriaId') } }) : null,
+    (id('colaboradorId') ?? id('responsableId'))
+      ? prisma.colaborador.findUnique({
+          where: { id: (id('colaboradorId') ?? id('responsableId'))! },
+        })
+      : null,
+    id('activoId') ? prisma.activo.findUnique({ where: { id: id('activoId') } }) : null,
+  ]);
+  const fecha = (v: unknown) => (v instanceof Date ? v.toISOString().slice(0, 10) : undefined);
+  const estado = f.estado as keyof typeof NOMBRE_ESTADO_ACTIVO | undefined;
+  const tipo = f.tipo as string | undefined;
+  const legibles: Record<string, unknown> = {
+    busqueda: f.q || undefined,
+    vista: typeof f.vista === 'string' ? VISTAS[f.vista] : undefined,
+    sede: sede?.nombre,
+    area: area?.nombre,
+    categoria: categoria?.nombre,
+    colaborador: colaborador ? nombrePersona(colaborador) : undefined,
+    activo: activo?.codigo,
+    estado: estado ? NOMBRE_ESTADO_ACTIVO[estado] : undefined,
+    tipo: tipo
+      ? ((NOMBRE_TIPO_MOVIMIENTO as Record<string, string>)[tipo] ??
+        (NOMBRE_TIPO_MANTENIMIENTO as Record<string, string>)[tipo])
+      : undefined,
+    propiedad: f.propiedad
+      ? NOMBRE_PROPIEDAD[f.propiedad as keyof typeof NOMBRE_PROPIEDAD]
+      : undefined,
+    requiereRevision: f.requiereRevision,
+    incluirRetirados: f.incluirRetirados || undefined,
+    desde: fecha(f.desde),
+    hasta: fecha(f.hasta),
+    orden: f.orden && f.orden !== 'codigo' ? f.orden : undefined,
+    direccion: f.direccion === 'desc' ? 'Descendente' : undefined,
+  };
+  const limpios = Object.fromEntries(Object.entries(legibles).filter(([, v]) => v !== undefined));
+  return Object.keys(limpios).length ? limpios : 'Sin filtros (todo el recurso)';
+}
+
 async function enviar<T>(
   req: Request,
   res: Response,
@@ -52,12 +106,17 @@ async function enviar<T>(
           subtitulo: `Distribuciones Altovalle S.A.S. · Generado el ${marcaDeTiempo().replace('_', ' ')} · ${hoja.filas.length} registros`,
         })
       : generarCsv(hoja);
+  const aplicados = await filtrosLegibles(filtros);
   await prisma.$transaction((tx) =>
     registrarEvento(tx, {
       ...contexto(req),
       accion: 'EXPORTAR',
       entidad: recurso,
-      nuevos: { formato: f, registros: hoja.filas.length, filtros },
+      nuevos: {
+        formato: f === 'xlsx' ? 'Excel' : 'CSV',
+        registros: hoja.filas.length,
+        filtros: aplicados,
+      },
     }),
   );
   res

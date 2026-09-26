@@ -85,7 +85,11 @@ describe('HU-35, HU-36 y HU-38 Exportaciones a Excel, CSV y PDF', () => {
       where: { accion: 'EXPORTAR', entidad: 'Activos' },
       orderBy: { fecha: 'desc' },
     });
-    expect(evento?.valoresNuevos).toMatchObject({ formato: 'csv', registros: listado.body.total });
+    expect(evento?.valoresNuevos).toMatchObject({
+      formato: 'CSV',
+      registros: listado.body.total,
+      filtros: { sede: 'Rionegro', categoria: 'Equipo de red' },
+    });
 
     const malo = await api().get('/api/exportar/activos?formato=pdf').set('Cookie', cookie);
     expect(malo.status).toBe(400);
