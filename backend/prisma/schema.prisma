@@ -47,6 +47,27 @@ enum ResultadoLectura {
   NO_REGISTRADO
 }
 
+enum TipoMovimiento {
+  ASIGNACION
+  DEVOLUCION
+  TRASLADO_SALIDA
+  TRASLADO_RECEPCION
+}
+
+enum EstadoSolicitudBaja {
+  PENDIENTE
+  APROBADA
+  RECHAZADA
+}
+
+enum MotivoBaja {
+  OBSOLESCENCIA
+  DANO_IRREPARABLE
+  PERDIDA
+  HURTO
+  DEVOLUCION_PROVEEDOR
+}
+
 // ───────────── Catálogos ─────────────
 
 model Sede {
@@ -63,6 +84,8 @@ model Sede {
   activos        Activo[]
   lineasBase     LineaBase[]
   verificaciones SesionVerificacion[]
+  salidas        Movimiento[]         @relation("SedeOrigen")
+  llegadas       Movimiento[]         @relation("SedeDestino")
 }
 
 model Area {
@@ -92,9 +115,11 @@ model Colaborador {
   creadoEn      DateTime @default(now())
   actualizadoEn DateTime @updatedAt
 
-  area          Area     @relation(fields: [areaId], references: [id])
+  area          Area         @relation(fields: [areaId], references: [id])
   usuario       Usuario?
   activosACargo Activo[]
+  entregas      Movimiento[] @relation("ColaboradorOrigen")
+  recepciones   Movimiento[] @relation("ColaboradorDestino")
 
   @@index([apellidos, nombres])
 }
@@ -117,6 +142,9 @@ model Usuario {
   sesionesCreadas      SesionVerificacion[]  @relation("CreadorVerificacion")
   sesionesParticipante SesionVerificacion[]  @relation("ParticipantesVerificacion")
   lecturas             LecturaVerificacion[]
+  movimientos          Movimiento[]
+  bajasSolicitadas     SolicitudBaja[]       @relation("SolicitanteBaja")
+  bajasResueltas       SolicitudBaja[]       @relation("ResolutorBaja")
 }
 
 model Categoria {
@@ -162,6 +190,8 @@ model Activo {
   responsable Colaborador?           @relation(fields: [responsableId], references: [id])
   lecturas    LecturaVerificacion[]
   esperadoEn  EsperadoVerificacion[]
+  movimientos Movimiento[]
+  bajas       SolicitudBaja[]
 
   // Índices exigidos por RNF-03 (codigo y serie ya son únicos, lo que crea su índice)
   @@index([sedeId])
@@ -313,5 +343,81 @@ model LecturaVerificacion {
   leidoPor Usuario            @relation(fields: [leidoPorId], references: [id])
 
   @@unique([sesionId, codigoLeido])
+  @@index([activoId])
+}
+
+// ───────────── Movimientos y actas (RF-05, RF-06) ─────────────
+// Un movimiento no se edita ni se borra (§5.3): un trigger lo impide en la base.
+// Asignación, devolución y recepción de traslado exigen acta firmada; mientras no
+// exista el acta, el movimiento está "pendiente de firma" y no cambia el activo.
+
+model Movimiento {
+  id                   String         @id @default(uuid()) @db.Uuid
+  tipo                 TipoMovimiento
+  activoId             String         @db.Uuid
+  fecha                DateTime       @default(now())
+  sedeOrigenId         String?        @db.Uuid
+  sedeDestinoId        String?        @db.Uuid
+  colaboradorOrigenId  String?        @db.Uuid
+  colaboradorDestinoId String?        @db.Uuid
+  registradoPorId      String         @db.Uuid
+  trasladoId           String?        @db.Uuid // agrupa la salida y la recepción de un traslado
+  observaciones        String?
+  creadoEn             DateTime       @default(now())
+  actualizadoEn        DateTime       @updatedAt
+
+  activo             Activo       @relation(fields: [activoId], references: [id])
+  sedeOrigen         Sede?        @relation("SedeOrigen", fields: [sedeOrigenId], references: [id])
+  sedeDestino        Sede?        @relation("SedeDestino", fields: [sedeDestinoId], references: [id])
+  colaboradorOrigen  Colaborador? @relation("ColaboradorOrigen", fields: [colaboradorOrigenId], references: [id])
+  colaboradorDestino Colaborador? @relation("ColaboradorDestino", fields: [colaboradorDestinoId], references: [id])
+  registradoPor      Usuario      @relation(fields: [registradoPorId], references: [id])
+  acta               Acta?
+
+  @@index([activoId, fecha])
+  @@index([colaboradorOrigenId])
+  @@index([colaboradorDestinoId])
+  @@index([trasladoId])
+}
+
+/// Acta firmada en pantalla (inmutable una vez firmada; un trigger lo impide en la base).
+model Acta {
+  id                String   @id @default(uuid()) @db.Uuid
+  numero            String   @unique // ACT-2026-00042
+  movimientoId      String   @unique @db.Uuid
+  estadoEquipo      String
+  accesorios        String
+  observaciones     String?
+  firmaReceptorRuta String
+  nombreFirmante    String
+  documentoFirmante String
+  pdfRuta           String
+  fechaFirma        DateTime @default(now())
+  creadoEn          DateTime @default(now())
+  actualizadoEn     DateTime @updatedAt
+
+  movimiento Movimiento @relation(fields: [movimientoId], references: [id])
+}
+
+// ───────────── Bajas (HU-25) ─────────────
+
+model SolicitudBaja {
+  id                   String              @id @default(uuid()) @db.Uuid
+  activoId             String              @db.Uuid
+  motivo               MotivoBaja
+  justificacion        String
+  solicitadaPorId      String              @db.Uuid
+  estado               EstadoSolicitudBaja @default(PENDIENTE)
+  resueltaPorId        String?             @db.Uuid
+  fechaResolucion      DateTime?
+  comentarioResolucion String?
+  creadoEn             DateTime            @default(now())
+  actualizadoEn        DateTime            @updatedAt
+
+  activo        Activo   @relation(fields: [activoId], references: [id])
+  solicitadaPor Usuario  @relation("SolicitanteBaja", fields: [solicitadaPorId], references: [id])
+  resueltaPor   Usuario? @relation("ResolutorBaja", fields: [resueltaPorId], references: [id])
+
+  @@index([estado])
   @@index([activoId])
 }

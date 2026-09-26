@@ -33,6 +33,7 @@ const NOMBRES_CAMPO: Record<string, string> = {
   nombre: 'nombre',
   colaboradorId: 'colaborador',
   sedeId: 'sede',
+  movimientoId: 'movimiento (el acta ya fue firmada)',
 };
 
 /**
