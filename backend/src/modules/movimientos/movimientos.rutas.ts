@@ -51,19 +51,20 @@ rutasMovimientos.get('/traslados-pendientes', requierePermiso('activos:ver'), as
   res.json(await trasladosPendientes(sedeDestinoId));
 });
 
-// HU-24: historial de movimientos y actas, por activo, por colaborador o general.
-rutasMovimientos.get('/', requierePermiso('activos:ver'), async (req, res) => {
-  const f = paginacion
-    .extend({
-      activoId: uuid.optional(),
-      colaboradorId: uuid.optional(),
-      sedeId: uuid.optional(),
-      tipo: z.enum(TipoMovimiento).optional(),
-      desde: fechaIso.optional(),
-      hasta: fechaIso.optional(),
-    })
-    .parse(req.query);
-  const where: Prisma.MovimientoWhereInput = {
+export const esquemaFiltrosMovimientos = paginacion.extend({
+  activoId: uuid.optional(),
+  colaboradorId: uuid.optional(),
+  sedeId: uuid.optional(),
+  tipo: z.enum(TipoMovimiento).optional(),
+  desde: fechaIso.optional(),
+  hasta: fechaIso.optional(),
+});
+
+/** Filtros del historial; se reutilizan en la exportación (HU-36). */
+export function filtroMovimientos(
+  f: z.infer<typeof esquemaFiltrosMovimientos>,
+): Prisma.MovimientoWhereInput {
+  return {
     activoId: f.activoId,
     tipo: f.tipo,
     fecha: {
@@ -83,6 +84,12 @@ rutasMovimientos.get('/', requierePermiso('activos:ver'), async (req, res) => {
       f.sedeId ? { OR: [{ sedeOrigenId: f.sedeId }, { sedeDestinoId: f.sedeId }] } : {},
     ],
   };
+}
+
+// HU-24: historial de movimientos y actas, por activo, por colaborador o general.
+rutasMovimientos.get('/', requierePermiso('activos:ver'), async (req, res) => {
+  const f = esquemaFiltrosMovimientos.parse(req.query);
+  const where = filtroMovimientos(f);
   const [datos, total] = await Promise.all([
     prisma.movimiento.findMany({
       where,

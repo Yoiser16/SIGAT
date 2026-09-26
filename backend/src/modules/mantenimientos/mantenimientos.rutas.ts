@@ -32,16 +32,43 @@ const ctx = (req: Request) => ({ ...contexto(req), usuarioId: req.usuario!.id })
 
 const VISTAS = ['proximos', 'vencidos', 'ejecutados', 'todos'] as const;
 
+export const esquemaFiltrosMantenimientos = paginacion.extend({
+  vista: z.enum(VISTAS).default('proximos'),
+  tipo: z.enum(TipoMantenimiento).optional(),
+  sedeId: uuid.optional(),
+  activoId: uuid.optional(),
+  q: z.string().trim().max(100).optional(),
+});
+type FiltrosMantenimientos = z.infer<typeof esquemaFiltrosMantenimientos>;
+
+function filtroBase(f: FiltrosMantenimientos): Prisma.MantenimientoWhereInput {
+  const activo: Prisma.ActivoWhereInput = {};
+  if (f.sedeId) activo.sedeId = f.sedeId;
+  if (f.q) activo.codigo = { contains: f.q.toUpperCase() };
+  return { tipo: f.tipo, activoId: f.activoId, activo };
+}
+
+function porVista(hoy: Date): Record<(typeof VISTAS)[number], Prisma.MantenimientoWhereInput> {
+  return {
+    proximos: { estado: 'PROGRAMADO', fechaProgramada: { gte: hoy } },
+    vencidos: { estado: 'PROGRAMADO', fechaProgramada: { lt: hoy } },
+    ejecutados: { estado: 'EJECUTADO' },
+    todos: {},
+  };
+}
+
+/** Filtros y orden de la vista; se reutilizan en la exportación (HU-36). */
+export function consultaMantenimientos(f: FiltrosMantenimientos, hoy = hoyBogota()) {
+  const where = { ...filtroBase(f), ...porVista(hoy)[f.vista] };
+  const orderBy: Prisma.MantenimientoOrderByWithRelationInput[] =
+    f.vista === 'ejecutados' || f.vista === 'todos'
+      ? [{ fechaEjecucion: { sort: 'desc', nulls: 'last' } }, { creadoEn: 'desc' }]
+      : [{ fechaProgramada: 'asc' }];
+  return { where, orderBy };
+}
+
 rutasMantenimientos.get('/', requierePermiso('activos:ver'), async (req, res) => {
-  const filtros = paginacion
-    .extend({
-      vista: z.enum(VISTAS).default('proximos'),
-      tipo: z.enum(TipoMantenimiento).optional(),
-      sedeId: uuid.optional(),
-      activoId: uuid.optional(),
-      q: z.string().trim().max(100).optional(),
-    })
-    .parse(req.query);
+  const filtros = esquemaFiltrosMantenimientos.parse(req.query);
   const hoy = hoyBogota();
   const { TOLERANCIA_MANTENIMIENTO_DIAS, ALERTA_MANTENIMIENTO_DIAS } = await leerParametros(
     prisma,
@@ -49,25 +76,9 @@ rutasMantenimientos.get('/', requierePermiso('activos:ver'), async (req, res) =>
   );
   const tolerancia = Number(TOLERANCIA_MANTENIMIENTO_DIAS);
 
-  const activo: Prisma.ActivoWhereInput = {};
-  if (filtros.sedeId) activo.sedeId = filtros.sedeId;
-  if (filtros.q) activo.codigo = { contains: filtros.q.toUpperCase() };
-  const base: Prisma.MantenimientoWhereInput = {
-    tipo: filtros.tipo,
-    activoId: filtros.activoId,
-    activo,
-  };
-  const porVista: Record<(typeof VISTAS)[number], Prisma.MantenimientoWhereInput> = {
-    proximos: { estado: 'PROGRAMADO', fechaProgramada: { gte: hoy } },
-    vencidos: { estado: 'PROGRAMADO', fechaProgramada: { lt: hoy } },
-    ejecutados: { estado: 'EJECUTADO' },
-    todos: {},
-  };
-  const where = { ...base, ...porVista[filtros.vista] };
-  const orden: Prisma.MantenimientoOrderByWithRelationInput[] =
-    filtros.vista === 'ejecutados' || filtros.vista === 'todos'
-      ? [{ fechaEjecucion: { sort: 'desc', nulls: 'last' } }, { creadoEn: 'desc' }]
-      : [{ fechaProgramada: 'asc' }];
+  const base = filtroBase(filtros);
+  const vistas = porVista(hoy);
+  const { where, orderBy: orden } = consultaMantenimientos(filtros, hoy);
 
   const limite7 = sumarDias(hoy, Number(ALERTA_MANTENIMIENTO_DIAS));
   const [total, datos, proximos, porVencer, vencidos, ejecutados] = await Promise.all([
@@ -79,11 +90,11 @@ rutasMantenimientos.get('/', requierePermiso('activos:ver'), async (req, res) =>
       skip: (filtros.pagina - 1) * filtros.tamano,
       take: filtros.tamano,
     }),
-    prisma.mantenimiento.count({ where: { ...base, ...porVista.proximos } }),
+    prisma.mantenimiento.count({ where: { ...base, ...vistas.proximos } }),
     prisma.mantenimiento.count({
       where: { ...base, estado: 'PROGRAMADO', fechaProgramada: { gte: hoy, lte: limite7 } },
     }),
-    prisma.mantenimiento.count({ where: { ...base, ...porVista.vencidos } }),
+    prisma.mantenimiento.count({ where: { ...base, ...vistas.vencidos } }),
     prisma.mantenimiento.findMany({
       where: { ...base, tipo: 'PREVENTIVO', estado: 'EJECUTADO' },
       select: { tipo: true, estado: true, fechaProgramada: true, fechaEjecucion: true },
