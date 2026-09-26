@@ -11,7 +11,11 @@ import { rutasAreas } from './modules/catalogos/areas.rutas.js';
 import { rutasCategorias } from './modules/catalogos/categorias.rutas.js';
 import { rutasColaboradores } from './modules/catalogos/colaboradores.rutas.js';
 import { rutasSedes } from './modules/catalogos/sedes.rutas.js';
+import { rutasAuditoria } from './modules/auditoria/auditoria.rutas.js';
 import { rutasContratos } from './modules/contratos/contratos.rutas.js';
+import { rutasExportar } from './modules/indicadores/exportar.rutas.js';
+import { rutasIndicadores, rutasLineasBase } from './modules/indicadores/indicadores.rutas.js';
+import { rutasParametros } from './modules/mantenimientos/parametros.rutas.js';
 import { rutasProveedores } from './modules/contratos/proveedores.rutas.js';
 import { rutasAlertas, rutasNotificaciones } from './modules/mantenimientos/alertas.rutas.js';
 import { rutasMantenimientos } from './modules/mantenimientos/mantenimientos.rutas.js';
@@ -56,6 +60,11 @@ export function crearApp() {
   api.use('/notificaciones', rutasNotificaciones);
   api.use('/proveedores', rutasProveedores);
   api.use('/contratos', rutasContratos);
+  api.use('/indicadores', rutasIndicadores);
+  api.use('/lineas-base', rutasLineasBase);
+  api.use('/exportar', rutasExportar);
+  api.use('/auditoria', rutasAuditoria);
+  api.use('/parametros', rutasParametros);
 
   // Documentación OpenAPI (RNF-06). Swagger UI necesita estilos y scripts en línea.
   api.use(
