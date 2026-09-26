@@ -3,6 +3,7 @@ import { useState, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router';
 import { api, ErrorApi } from '../../api/cliente';
 import type { ActivoResumido, Lectura, Rol, SesionVerificacion } from '../../api/tipos';
+import { BotonesExportar } from '../../components/BotonesExportar';
 import { Aviso, Boton, Cargando, EncabezadoPagina, Insignia, Modal } from '../../components/ui';
 import { useSesion } from '../../hooks/useSesion';
 import { formatearFechaHora, NOMBRES_ROL, nombreCompleto } from '../../lib/formato';
@@ -183,6 +184,13 @@ export default function VerificacionDetalle() {
                 </Link>
                 <Boton onClick={() => setConfirmar(true)}>Cerrar sesión</Boton>
               </>
+            )}
+            {!abierta && (
+              <BotonesExportar
+                ruta={`/verificaciones/${s.id}/reporte`}
+                formatos={['pdf', 'xlsx']}
+                etiqueta="Descargar"
+              />
             )}
           </>
         }

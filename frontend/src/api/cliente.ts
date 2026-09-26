@@ -70,17 +70,17 @@ async function solicitar<T>(metodo: string, ruta: string, cuerpo?: unknown): Pro
 }
 
 /**
- * Solicita un archivo (p. ej. el PDF de etiquetas) y lo descarga en el navegador.
- * Devuelve el nombre del archivo descargado.
+ * Solicita un archivo (PDF de etiquetas, exportaciones a Excel o CSV) y lo descarga
+ * en el navegador. Con cuerpo usa POST; sin cuerpo, GET. Devuelve el nombre del archivo.
  */
-async function descargar(ruta: string, cuerpo: unknown): Promise<string> {
+async function descargar(ruta: string, cuerpo?: unknown): Promise<string> {
   let res: Response;
   try {
     res = await fetch(`/api${ruta}`, {
-      method: 'POST',
+      method: cuerpo === undefined ? 'GET' : 'POST',
       credentials: 'same-origin',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(cuerpo),
+      headers: cuerpo === undefined ? undefined : { 'Content-Type': 'application/json' },
+      body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo),
     });
   } catch {
     throw new ErrorApi(
@@ -115,5 +115,6 @@ export const api = {
     solicitar<T>('GET', conParametros(ruta, parametros)),
   post: <T>(ruta: string, cuerpo?: unknown) => solicitar<T>('POST', ruta, cuerpo ?? {}),
   patch: <T>(ruta: string, cuerpo: unknown) => solicitar<T>('PATCH', ruta, cuerpo),
+  put: <T>(ruta: string, cuerpo: unknown) => solicitar<T>('PUT', ruta, cuerpo),
   descargar,
 };

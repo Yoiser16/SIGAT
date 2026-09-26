@@ -9,6 +9,7 @@ import type {
   TipoMantenimiento,
   VistaMantenimientos,
 } from '../../api/tipos';
+import { BotonesExportar } from '../../components/BotonesExportar';
 import { ModalEjecutarMantenimiento } from '../../components/FormulariosMantenimiento';
 import {
   Aviso,
@@ -99,15 +100,21 @@ export default function Mantenimientos() {
         titulo="Mantenimientos"
         descripcion="Los preventivos se programan solos según la frecuencia de cada categoría. Los correctivos se reportan desde la hoja de vida del activo."
         acciones={
-          puede('parametros:editar') && (
-            <Boton
-              variante="secundario"
-              cargando={revisar.isPending}
-              onClick={() => revisar.mutate()}
-            >
-              Ejecutar revisión de alertas ahora
-            </Boton>
-          )
+          <>
+            <BotonesExportar
+              ruta="/exportar/mantenimientos"
+              filtros={{ vista, tipo, sedeId, q: q.trim() }}
+            />
+            {puede('parametros:editar') && (
+              <Boton
+                variante="secundario"
+                cargando={revisar.isPending}
+                onClick={() => revisar.mutate()}
+              >
+                Ejecutar revisión de alertas ahora
+              </Boton>
+            )}
+          </>
         }
       />
 

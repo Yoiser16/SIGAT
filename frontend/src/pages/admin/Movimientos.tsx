@@ -4,6 +4,7 @@ import { Link, useSearchParams } from 'react-router';
 import { api } from '../../api/cliente';
 import type { Movimiento, Pagina, TipoMovimiento, TrasladoPendiente } from '../../api/tipos';
 import { SelectorColaborador, type ColaboradorElegido } from '../../components/SelectorColaborador';
+import { BotonesExportar } from '../../components/BotonesExportar';
 import { Cargando, EncabezadoPagina, Insignia, Paginacion } from '../../components/ui';
 import { useSedes } from '../../hooks/useCatalogos';
 import { useSesion } from '../../hooks/useSesion';
@@ -141,6 +142,12 @@ export default function Movimientos() {
       <EncabezadoPagina
         titulo="Movimientos"
         descripcion="Asignaciones, devoluciones y traslados, con sus actas firmadas. Para registrar uno, abra la hoja de vida del activo."
+        acciones={
+          <BotonesExportar
+            ruta="/exportar/movimientos"
+            filtros={{ tipo, sedeId, desde, hasta, colaboradorId: colaborador?.id }}
+          />
+        }
       />
       <div className="mb-4 flex gap-1 border-b border-stone-200" role="tablist">
         {(

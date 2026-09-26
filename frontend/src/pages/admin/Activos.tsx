@@ -1,6 +1,7 @@
 import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
+import { BotonesExportar } from '../../components/BotonesExportar';
 import { api, ErrorApi } from '../../api/cliente';
 import type { Activo, EstadoActivo, Pagina } from '../../api/tipos';
 import {
@@ -115,16 +116,22 @@ export default function Activos() {
         titulo="Activos"
         descripcion="Inventario de equipos tecnológicos de todas las sedes."
         acciones={
-          puede('activos:editar') && (
-            <>
-              <Link to="/admin/importar">
-                <Boton variante="secundario">Importar inventario</Boton>
-              </Link>
-              <Link to="/admin/activos/nuevo">
-                <Boton>Registrar activo</Boton>
-              </Link>
-            </>
-          )
+          <>
+            <BotonesExportar
+              ruta="/exportar/activos"
+              filtros={Object.fromEntries(Object.entries(filtros).filter(([k]) => k !== 'pagina'))}
+            />
+            {puede('activos:editar') && (
+              <>
+                <Link to="/admin/importar">
+                  <Boton variante="secundario">Importar inventario</Boton>
+                </Link>
+                <Link to="/admin/activos/nuevo">
+                  <Boton>Registrar activo</Boton>
+                </Link>
+              </>
+            )}
+          </>
         }
       />
 

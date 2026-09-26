@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router';
 import type { Permiso } from '../api/tipos';
 import { useSesion } from '../hooks/useSesion';
+import { BusquedaGlobal } from './BusquedaGlobal';
 import { Notificaciones } from './Notificaciones';
 import { NOMBRES_ROL } from '../lib/formato';
 
@@ -13,7 +14,12 @@ interface Enlace {
 }
 
 const SECCIONES: { titulo?: string; enlaces: Enlace[] }[] = [
-  { enlaces: [{ a: '/admin', texto: 'Inicio', permiso: 'activos:ver', exacto: true }] },
+  {
+    enlaces: [
+      { a: '/admin', texto: 'Inicio', permiso: 'activos:ver', exacto: true },
+      { a: '/admin/tablero', texto: 'Tablero de indicadores', permiso: 'tablero:ver' },
+    ],
+  },
   {
     titulo: 'Inventario',
     enlaces: [
@@ -37,7 +43,11 @@ const SECCIONES: { titulo?: string; enlaces: Enlace[] }[] = [
   },
   {
     titulo: 'Administración',
-    enlaces: [{ a: '/admin/usuarios', texto: 'Usuarios', permiso: 'usuarios:gestionar' }],
+    enlaces: [
+      { a: '/admin/usuarios', texto: 'Usuarios', permiso: 'usuarios:gestionar' },
+      { a: '/admin/parametros', texto: 'Parámetros', permiso: 'parametros:editar' },
+      { a: '/admin/bitacora', texto: 'Bitácora', permiso: 'tablero:ver' },
+    ],
   },
 ];
 
@@ -122,7 +132,7 @@ export function Plantilla() {
             </button>
             <Marca />
           </div>
-          <div className="hidden lg:block" />
+          <BusquedaGlobal />
           <div className="flex items-center gap-3">
             <Notificaciones />
             <div className="hidden text-right leading-tight sm:block">

@@ -494,3 +494,87 @@ export interface ContratoDetalle extends Omit<Contrato, 'proveedor' | '_count'> 
   }[];
   resumen: { equipos: number; recibidos: number; devueltos: number };
 }
+
+// ───────────── Sprint 5 ─────────────
+
+export type ClaveIndicador =
+  | 'INDICE_DISCREPANCIA'
+  | 'HORAS_TECNICO_VERIFICACION'
+  | 'MANTENIMIENTOS_A_TIEMPO'
+  | 'ACTAS_FIRMADAS'
+  | 'TIEMPO_UBICAR_EQUIPO';
+
+export interface Indicador {
+  clave: ClaveIndicador;
+  nombre: string;
+  unidad: string;
+  mejorSiBaja: boolean;
+  actual: number | null;
+  lineaBase: { valor: number; fuente: string; fecha: string; deLaSede: boolean } | null;
+  variacion: number | null;
+  detalle?: {
+    sesiones?: { id: string; sede: string; fin: string }[];
+    cumplidos?: number;
+    conActa?: number;
+    total?: number;
+  };
+}
+
+export interface Tablero {
+  filtros: { sedeId?: string; desde: string; hasta: string };
+  indicadores: Indicador[];
+  evolucionDiscrepancia: {
+    id: string;
+    fecha: string;
+    sede: string;
+    indice: number;
+    horasTecnico: number;
+  }[];
+  tarjetas: {
+    activosPorEstado: { estado: EstadoActivo; cantidad: number }[];
+    activosPorSede: { sede: string; cantidad: number }[];
+    activosPorCategoria: { categoria: string; cantidad: number }[];
+    totalActivos: number;
+    mantenimientosVencidos: number;
+    contratosPorVencer: number;
+    anticipacionContratosDias: number;
+    bajasDelPeriodo: number;
+  };
+}
+
+export interface LineaBase {
+  id: string;
+  indicador: ClaveIndicador;
+  sedeId: string | null;
+  valor: string;
+  unidad: string;
+  fuente: string;
+  fecha: string;
+  sede: { id: string; codigo: string; nombre: string } | null;
+}
+
+export interface ParametroConfig {
+  clave: string;
+  grupo: string;
+  etiqueta: string;
+  descripcion: string;
+  valor: string | number;
+  porDefecto: string | number;
+  tipo: 'numero' | 'texto';
+}
+
+export interface EventoBitacora {
+  id: string;
+  fecha: string;
+  accion: string;
+  entidad: string;
+  entidadId: string | null;
+  valoresAnteriores: Record<string, unknown> | null;
+  valoresNuevos: Record<string, unknown> | null;
+  ip: string | null;
+  usuario: {
+    id: string;
+    correo: string;
+    colaborador: { nombres: string; apellidos: string };
+  } | null;
+}
