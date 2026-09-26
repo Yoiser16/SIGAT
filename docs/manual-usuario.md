@@ -259,7 +259,7 @@ Los traslados que llevan más de 3 días en tránsito se resaltan en rojo.
 
 ## 18. Bitácora
 
-**Administración → Bitácora**. Filtre por usuario, entidad, acción y fechas; **Ver cambios** muestra los valores anteriores y los nuevos. La bitácora es de solo lectura: nadie puede editarla ni borrarla.
+**Administración → Bitácora**. Filtre por usuario, entidad, acción y fechas; **Ver detalle** muestra, en una tabla, cada dato con su valor anterior y el nuevo. La bitácora es de solo lectura: nadie puede editarla ni borrarla.
 
 ![Bitácora](capturas/bitacora.png)
 

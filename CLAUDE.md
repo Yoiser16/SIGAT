@@ -89,5 +89,5 @@ cd backend ; npx prisma migrate dev --name <nombre>   # nueva migración
 - Sprint 3 (HU-18 a HU-25): terminado y **aprobado** por el usuario el 2026-09-25.
 - Sprint 4 (HU-26 a HU-32): terminado y **aprobado** por el usuario el 2026-09-26.
 - Sprint 5 (HU-33 a HU-39: tablero de indicadores, líneas base, exportaciones, bitácora, reporte de verificación y parámetros; además respaldo RNF-04 y búsqueda global): terminado el 2026-09-26 y **pendiente de aprobación del usuario**. Con él se completan las 39 HU.
-- Próximos IDs de prueba: CP-121 y E2E-19.
+- Próximos IDs de prueba: CP-122 y E2E-19.
 - La matriz de permisos debe ser exactamente la Tabla 7 (CP-15 lo verifica): no agregar permisos nuevos sin consultar; la bitácora usa `tablero:ver`.

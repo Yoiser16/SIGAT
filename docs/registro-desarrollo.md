@@ -394,10 +394,10 @@ Además: **RNF-04** (respaldo y restauración: `npm run respaldo` y `npm run res
 
 | Métrica | Valor |
 |---|---:|
-| Casos nuevos diseñados | 12 (8 backend, 1 frontend, 3 extremo a extremo) |
-| Aprobados en la 1.ª ejecución | 11 (91,7 %) |
-| Fallidos en la 1.ª ejecución | 1 (8,3 %): E2E-18 |
-| Casos acumulados al cierre (sprints 1 a 5) | 138: backend 106, frontend 14, E2E 18, todos aprobados |
+| Casos nuevos diseñados | 13 (8 backend, 2 frontend, 3 extremo a extremo) |
+| Aprobados en la 1.ª ejecución | 12 (92,3 %) |
+| Fallidos en la 1.ª ejecución | 1 (7,7 %): E2E-18 |
+| Casos acumulados al cierre (sprints 1 a 5) | 139: backend 106, frontend 15, E2E 18, todos aprobados |
 
 ### Fallas encontradas y cómo se corrigieron
 
@@ -407,6 +407,7 @@ Además: **RNF-04** (respaldo y restauración: `npm run respaldo` y `npm run res
 | 2 | Regresión, CP-15 (Sprint 1) | **Diseño** | Para la bitácora se había creado un permiso nuevo (`auditoria:ver`, solo coordinador y administrador). CP-15 verifica que la matriz de permisos sea **exactamente** la Tabla 7 del informe y falló: agregar un permiso es cambiar la Tabla 7, algo que las reglas del proyecto prohíben sin consultar | Se quitó el permiso nuevo. La bitácora usa el permiso existente «Consultar tablero y reportes» (`tablero:ver`, todos los roles), porque es un reporte de solo lectura. CP-118 se ajustó a esa regla: todos los roles la leen y no existe ninguna ruta para editarla o borrarla |
 | 3 | Revisión de tipos | Prueba | El analizador binario de Supertest en `exportaciones.test.ts` tenía un tipo incorrecto (Vitest no revisa tipos, por eso la prueba pasaba) | Se usó el tipo `Response` de Supertest, igual que en las pruebas de etiquetas |
 | 4 | ESLint | Código | Prettier movió un comentario `eslint-disable-line` y quedó sin efecto | Se cambió por `eslint-disable-next-line` con la explicación |
+| 6 | Revisión del usuario (captura de la bitácora) | Interfaz | El detalle de cada evento se mostraba como JSON técnico (`"correoEnviado": false`), la entidad con su nombre interno (`RevisionAlertas`), la IP local como `::1` y los filtros de exportación con identificadores internos | Tabla «Dato / Antes / Después» en español (`lib/bitacora.ts`, caso CP-121): nombres de entidades y campos legibles, Sí/No, fechas, estados; «Este equipo» para la IP local. Las exportaciones guardan los filtros con nombres (sede, categoría…) y el formato como «Excel», «CSV» o «PDF» |
 | 5 | Revisión visual de la captura del tablero | Interfaz | Las barras no mostraban su valor: recharts dibuja las etiquetas al terminar la animación y la captura se tomó antes. Un indicador sin dato actual no lo explicaba | Se desactivó la animación de los gráficos (las etiquetas aparecen de inmediato) y se agregó la nota «Sin dato actual en el periodo: …». La batería E2E completa se repitió: 18/18 (5,7 min) |
 
 No se encontraron fallas de la aplicación: los 8 casos del backend y el caso del frontend pasaron a la primera. La batería completa final pasó entera: backend 106/106, frontend 14/14 y E2E 18/18 (4,1 min).
@@ -443,7 +444,7 @@ No se encontraron fallas de la aplicación: los 8 casos del backend y el caso de
 | 2 | 8 | 28 | 25 (89,3 %) |
 | 3 | 8 | 18 | 17 (94,4 %) |
 | 4 | 7 | 14 | 13 (92,9 %) |
-| 5 | 7 | 12 | 11 (91,7 %) |
-| **Total** | **39** | **138** | **117 (84,8 %)** |
+| 5 | 7 | 13 | 12 (92,3 %) |
+| **Total** | **39** | **139** | **118 (84,9 %)** |
 
-Al cierre, los 138 casos están aprobados. El porcentaje de aprobación en la 1.ª ejecución pasó de 77,3 % a más del 90 % desde el Sprint 3.
+Al cierre, los 139 casos están aprobados. El porcentaje de aprobación en la 1.ª ejecución pasó de 77,3 % a más del 90 % desde el Sprint 3.

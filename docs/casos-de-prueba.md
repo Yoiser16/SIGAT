@@ -287,13 +287,13 @@ Ejecución: 26/09/2026. Mismo entorno de los sprints anteriores.
 | Conjunto | Casos nuevos | Aprobados en 1.ª ejecución | Fallidos en 1.ª ejecución | Aprobados al cierre |
 |---|---:|---:|---:|---:|
 | Backend (Vitest + Supertest) | 8 | 8 | 0 | 8 |
-| Frontend (Vitest) | 1 | 1 | 0 | 1 |
+| Frontend (Vitest) | 2 | 2 | 0 | 2 |
 | Extremo a extremo (Playwright) | 3 | 2 | 1 | 3 |
-| **Total del Sprint 5** | **12** | **11 (91,7 %)** | **1 (8,3 %)** | **12 (100 %)** |
+| **Total del Sprint 5** | **13** | **12 (92,3 %)** | **1 (7,7 %)** | **13 (100 %)** |
 
-**Regresión:** en la primera ejecución completa falló **CP-15** (Sprint 1, matriz de permisos igual a la Tabla 7). La causa fue un permiso nuevo creado para la bitácora; se retiró y la bitácora usa «Consultar tablero y reportes» (ver el registro de desarrollo). En la ejecución final pasaron todos los casos anteriores. Total acumulado al cierre: **138 casos** (backend 106/106, frontend 14/14, E2E 18/18).
+**Regresión:** en la primera ejecución completa falló **CP-15** (Sprint 1, matriz de permisos igual a la Tabla 7). La causa fue un permiso nuevo creado para la bitácora; se retiró y la bitácora usa «Consultar tablero y reportes» (ver el registro de desarrollo). En la ejecución final pasaron todos los casos anteriores. Total acumulado al cierre: **139 casos** (backend 106/106, frontend 15/15, E2E 18/18).
 
-Casos por HU: HU-33: 4 · HU-34: 2 · HU-35: 2 · HU-36: 2 · HU-37: 2 · HU-38: 2 · HU-39: 2. Un caso puede cubrir varias HU.
+Casos por HU: HU-33: 4 · HU-34: 2 · HU-35: 2 · HU-36: 2 · HU-37: 3 · HU-38: 2 · HU-39: 2. Un caso puede cubrir varias HU.
 
 ### Backend
 
@@ -312,6 +312,7 @@ Casos por HU: HU-33: 4 · HU-34: 2 · HU-35: 2 · HU-36: 2 · HU-37: 2 · HU-38:
 
 | ID | HU | Descripción | Datos | Resultado esperado | Resultado 1.ª ejecución | Corrección aplicada | Resultado final |
 |---|---|---|---|---|---|---|---|
+| CP-121 | HU-37 | Detalle legible de la bitácora (agregado tras la revisión del usuario) | Revisión de alertas con total, origen, correo enviado y destinatarios; cambio de estado y de garantía; parámetro; IP local | «Revisión de alertas»; tabla Dato/Antes/Después con «No», fechas dd/mm/aaaa, estados en español, listas separadas por comas; «Tolerancia para «a tiempo» (días)»; «Este equipo» | Aprobado | — | Aprobado |
 | CP-120 | HU-33 | Lectura de la variación | Discrepancia −25,93 %; a tiempo −10 % y +23,01 %; 0; sin dato | «▼ 25,93 % frente a la línea base» es mejora (bajar es mejor); bajar el cumplimiento empeora; subirlo mejora; igual; sin comparación | Aprobado | — | Aprobado |
 
 ### Extremo a extremo (Playwright)
