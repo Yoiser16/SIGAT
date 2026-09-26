@@ -9,9 +9,9 @@ Bitácora del avance por sprint, con métricas reales para el informe de la Prá
 | 1. Base del sistema, roles, registro de activos y migración | 9 | 9 | 25/09/2026 | Terminado y aprobado |
 | 2. Etiquetas QR, escaneo, hoja de vida y verificación | 8 | 8 | 25/09/2026 | Terminado y aprobado |
 | 3. Asignaciones, traslados, actas y bajas | 8 | 8 | 25/09/2026 | Terminado y aprobado |
-| 4. Mantenimientos, alertas y arrendamientos | 7 | 7 | 25/09/2026 | Terminado, pendiente de aprobación |
-| 5. Indicadores, reportes, bitácora y configuración | 7 | — | — | Pendiente |
-| **Total** | **39** | **32** | | |
+| 4. Mantenimientos, alertas y arrendamientos | 7 | 7 | 25/09/2026 | Terminado y aprobado |
+| 5. Indicadores, reportes, bitácora y configuración | 7 | 7 | 26/09/2026 | Terminado, pendiente de aprobación |
+| **Total** | **39** | **39** | | |
 
 ---
 
@@ -367,3 +367,83 @@ Los flujos E2E nuevos de mantenimiento, alertas y arrendamiento pasaron a la pri
 | `alertas-revision.png` | Resultado de «Ejecutar revisión de alertas ahora» |
 | `notificaciones.png` | Campana de notificaciones del coordinador |
 | `contrato-detalle.png` | Contrato con sus equipos, recepción documentada y acciones |
+
+---
+
+## Sprint 5 — Indicadores, reportes, bitácora y configuración
+
+**Fecha:** 26/09/2026 (inicio y cierre). **Mismo entorno** de los sprints anteriores. Dependencia nueva: `recharts` 3 (frontend). **Sin migraciones nuevas**: los indicadores se calculan con las tablas existentes y las líneas base y los parámetros ya tenían sus tablas.
+
+### Historias de usuario
+
+| HU | RF | Descripción | Estado | Evidencia (código) | Casos de prueba |
+|---|---|---|---|---|---|
+| HU-33 | RF-11 | Tablero con los indicadores comparados con la línea base | Terminada | `modules/indicadores/indicadores.servicio.ts`, `GET /indicadores`, `pages/admin/Tablero.tsx` (recharts), `lib/indicadores.ts` | CP-112, CP-113, CP-120, E2E-16 |
+| HU-34 | RF-11 | Registrar y editar los valores de línea base | Terminada | `GET/PUT /lineas-base`, sección «Líneas base» en `pages/admin/Parametros.tsx` | CP-114, E2E-16 |
+| HU-35 | RF-12 | Exportar el inventario a Excel y CSV con los filtros aplicados | Terminada | `indicadores/exportar.rutas.ts`, `indicadores/tabla.ts`, `components/BotonesExportar.tsx` | CP-115, E2E-17 |
+| HU-36 | RF-12 | Exportar movimientos y mantenimientos a Excel y CSV | Terminada | `GET /exportar/movimientos`, `GET /exportar/mantenimientos` | CP-116, E2E-17 |
+| HU-37 | RF-13 | Consultar la bitácora con filtros | Terminada | `auditoria/auditoria.rutas.ts`, `pages/admin/Bitacora.tsx` | CP-118, E2E-17 |
+| HU-38 | RF-07, RF-12 | Exportar el resultado de una verificación a PDF y Excel | Terminada | `verificacion/reporte.ts` (pdfkit y exceljs), `GET /verificaciones/{id}/reporte` | CP-117, E2E-18 |
+| HU-39 | RF-09 | Configurar parámetros (tolerancia, anticipación de alertas, destinatarios, URL pública) | Terminada | `shared/parametros.ts` (validación por parámetro), `mantenimientos/parametros.rutas.ts`, `pages/admin/Parametros.tsx` | CP-119, E2E-18 |
+
+Además: **RNF-04** (respaldo y restauración: `npm run respaldo` y `npm run restaurar`) y la **búsqueda global** de la barra superior (§8).
+
+**Planeadas: 7 · Terminadas: 7.** **Total del proyecto: 39 de 39 HU.**
+
+### Pruebas
+
+| Métrica | Valor |
+|---|---:|
+| Casos nuevos diseñados | 12 (8 backend, 1 frontend, 3 extremo a extremo) |
+| Aprobados en la 1.ª ejecución | 11 (91,7 %) |
+| Fallidos en la 1.ª ejecución | 1 (8,3 %): E2E-18 |
+| Casos acumulados al cierre (sprints 1 a 5) | 138: backend 106, frontend 14, E2E 18, todos aprobados |
+
+### Fallas encontradas y cómo se corrigieron
+
+| # | Dónde se detectó | Tipo | Falla | Corrección |
+|---|---|---|---|---|
+| 1 | E2E-18 | Prueba | La búsqueda global tomaba «el primer activo» de la base, pero al ejecutar el archivo solo no había activos (los carga la importación del Sprint 1) | La prueba crea su propio activo antes de buscarlo |
+| 2 | Regresión, CP-15 (Sprint 1) | **Diseño** | Para la bitácora se había creado un permiso nuevo (`auditoria:ver`, solo coordinador y administrador). CP-15 verifica que la matriz de permisos sea **exactamente** la Tabla 7 del informe y falló: agregar un permiso es cambiar la Tabla 7, algo que las reglas del proyecto prohíben sin consultar | Se quitó el permiso nuevo. La bitácora usa el permiso existente «Consultar tablero y reportes» (`tablero:ver`, todos los roles), porque es un reporte de solo lectura. CP-118 se ajustó a esa regla: todos los roles la leen y no existe ninguna ruta para editarla o borrarla |
+| 3 | Revisión de tipos | Prueba | El analizador binario de Supertest en `exportaciones.test.ts` tenía un tipo incorrecto (Vitest no revisa tipos, por eso la prueba pasaba) | Se usó el tipo `Response` de Supertest, igual que en las pruebas de etiquetas |
+| 4 | ESLint | Código | Prettier movió un comentario `eslint-disable-line` y quedó sin efecto | Se cambió por `eslint-disable-next-line` con la explicación |
+| 5 | Revisión visual de la captura del tablero | Interfaz | Las barras no mostraban su valor: recharts dibuja las etiquetas al terminar la animación y la captura se tomó antes. Un indicador sin dato actual no lo explicaba | Se desactivó la animación de los gráficos (las etiquetas aparecen de inmediato) y se agregó la nota «Sin dato actual en el periodo: …». La batería E2E completa se repitió: 18/18 (5,7 min) |
+
+No se encontraron fallas de la aplicación: los 8 casos del backend y el caso del frontend pasaron a la primera. La batería completa final pasó entera: backend 106/106, frontend 14/14 y E2E 18/18 (4,1 min).
+
+### Dificultades técnicas y decisiones tomadas
+
+1. **Indicadores sin tablas nuevas:** se calculan al consultar. Índice de discrepancia y horas-técnico salen de la **última sesión cerrada** de la sede en el periodo. Sin sede, se suma la última sesión de cada sede: un ciclo de verificación de toda la empresa, igual que la línea base (216 horas-técnico).
+2. **Preventivos a tiempo:** ejecutados a tiempo ÷ preventivos programados en el periodo **hasta hoy**. Los cancelados no cuentan; los futuros tampoco, porque todavía no pueden estar a tiempo.
+3. **Movimientos con acta firmada:** asignaciones, devoluciones y recepciones del periodo con acta ÷ total. El diagnóstico no tiene línea base de este indicador; el tablero lo muestra como «Sin comparación» hasta que el administrador la registre.
+4. **Tiempo para ubicar un equipo:** la especificación indica medirlo con cronómetro en la prueba piloto. El tablero muestra la línea base (35 min) sin valor calculado, y la **búsqueda global** de la barra superior permite resolverlo en segundos.
+5. **Línea base por sede:** si la sede tiene línea base propia (p. ej. Itagüí, 10,7 %) se usa esa; si no, la general, y el tablero lo indica con «(general)».
+6. **Gráficos (recharts):** paleta de dos colores validada con el verificador de accesibilidad (contraste ≥ 3:1 y separables con daltonismo). Nunca se mezclan porcentajes y horas en el mismo eje. Etiquetas directas en las barras y línea de referencia con la línea base en la evolución.
+7. **Exportaciones:** Excel con encabezado, filtros y valores en pesos; CSV con punto y coma y BOM UTF-8, para que Excel en español (Colombia) lo abra con columnas separadas y tildes correctas. Se reutilizan los **mismos filtros** de cada pantalla: lo que se exporta es lo que se ve. Cada descarga queda en la bitácora (acción EXPORTAR).
+8. **Bitácora de solo lectura** con el permiso de la Tabla 7 «Consultar tablero y reportes» (ver falla 2). Si se prefiere restringirla al coordinador y al administrador, hay que agregar esa fila a la Tabla 7 del informe; es un cambio de una línea.
+9. **Parámetros:** cada uno tiene su validación: días enteros en rango, correos válidos sin repetir y URL con `http(s)://`. Si uno falla, no se guarda ninguno y el error aparece junto a su campo. La misma validación la usa `npm run parametro`.
+10. **Respaldo (RNF-04):** `pg_dump` en formato personalizado más la copia de `storage/`, en `respaldos/AAAA-MM-DD_HHmm/`, conservando los últimos 14. **Se verificó la restauración** en una base aparte (`sigat_restauracion`): 460 activos, 526 eventos y 460 mantenimientos, iguales a la base original, y los cuatro triggers de inmutabilidad restaurados. La restauración no borra la carpeta `storage/` actual: la renombra.
+
+### Capturas generadas (docs/capturas/)
+
+| Archivo | Contenido |
+|---|---|
+| `tablero.png` | Tablero de indicadores con línea base, gráficos y tarjetas |
+| `bitacora.png` | Bitácora filtrada por exportaciones, con el detalle de un evento |
+| `parametros.png` | Parámetros del sistema y líneas base |
+| `busqueda-global.png` | Búsqueda global en la barra superior |
+
+---
+
+## Resumen del proyecto (sprints 1 a 5)
+
+| Sprint | HU | Casos nuevos | Aprobados en la 1.ª ejecución |
+|---|---:|---:|---:|
+| 1 | 9 | 66 | 51 (77,3 %) |
+| 2 | 8 | 28 | 25 (89,3 %) |
+| 3 | 8 | 18 | 17 (94,4 %) |
+| 4 | 7 | 14 | 13 (92,9 %) |
+| 5 | 7 | 12 | 11 (91,7 %) |
+| **Total** | **39** | **138** | **117 (84,8 %)** |
+
+Al cierre, los 138 casos están aprobados. El porcentaje de aprobación en la 1.ª ejecución pasó de 77,3 % a más del 90 % desde el Sprint 3.

@@ -3,7 +3,7 @@
 Gestión del ciclo de vida de los activos tecnológicos de **Distribuciones Altovalle S.A.S.** (empresa ficticia con fines académicos) con identificación por etiqueta QR.
 Proyecto de Práctica Empresarial — Ingeniería de Sistemas, Uniremington. Autor: Yoiser Stiven Agualimpia Dávila.
 
-> **Estado:** Sprints 1 a 4 terminados (32 de 39 historias de usuario): base del sistema, roles, activos y migración; etiquetas QR, escaneo, hoja de vida, PWA y verificación de inventario; asignaciones, devoluciones y traslados con actas firmadas en pantalla, y bajas; mantenimientos, alertas por correo y contratos de arrendamiento. Indicadores, reportes, bitácora y configuración llegan en el Sprint 5.
+> **Estado:** los 5 sprints están terminados (39 de 39 historias de usuario): base del sistema, roles, activos y migración; etiquetas QR, escaneo, hoja de vida, PWA y verificación de inventario; asignaciones, devoluciones y traslados con actas firmadas en pantalla, y bajas; mantenimientos, alertas por correo y contratos de arrendamiento; tablero de indicadores, exportaciones a Excel, CSV y PDF, bitácora, parámetros y respaldo.
 
 Todos los comandos de este documento son para **PowerShell en Windows** (terminal integrada de VS Code). **No se usa Docker.**
 
@@ -210,9 +210,27 @@ SMTP_REMITENTE="SIGAT Altovalle <su.cuenta@gmail.com>"
 
 Los destinatarios se cambian con `npm run parametro -- DESTINATARIOS_ALERTAS "correo1@dominio.co, correo2@dominio.co"`. Los días de anticipación son los parámetros `ALERTA_MANTENIMIENTO_DIAS`, `ALERTA_GARANTIA_DIAS`, `ALERTA_CONTRATO_DIAS` y `ALERTA_TRANSITO_DIAS`.
 
-## 9. Copia de seguridad y restauración
+## 9. Copia de seguridad y restauración (RNF-04)
 
-*Se implementa y documenta en un sprint posterior (RNF-04):* script de Node que ejecuta `pg_dump` y copia `storage/`, programado con el Programador de tareas de Windows.
+```powershell
+npm run respaldo                                  # crea respaldos\AAAA-MM-DD_HHmm\ (base + storage)
+npm run restaurar                                 # lista los respaldos disponibles
+npm run restaurar -- 2026-09-26_0700              # restaura (pide escribir SI para confirmar)
+```
+
+- Cada respaldo contiene `sigat.dump` (base completa, `pg_dump`), la carpeta `storage` (actas, firmas, fotos y correos) y `respaldo.json`. Se conservan los últimos 14. Cambie la carpeta con `RUTA_RESPALDOS` en `backend\.env`.
+- **Antes de restaurar, detenga SIGAT** (`Ctrl + C` en `npm run dev`). La restauración reemplaza la base y `storage`; la carpeta `storage` anterior se conserva con otro nombre.
+- `pg_dump.exe` se busca en `C:\Program Files\PostgreSQL\<versión>\bin`. Si PostgreSQL está en otra carpeta, defina `PG_BIN` en `backend\.env`.
+
+**Programarlo todos los días (Programador de tareas de Windows)**, en PowerShell (una sola vez):
+
+```powershell
+$accion = New-ScheduledTaskAction -Execute "npm.cmd" -Argument "run respaldo" -WorkingDirectory "C:\Users\DELL\SIGAT"
+$hora = New-ScheduledTaskTrigger -Daily -At 11:00pm
+Register-ScheduledTask -TaskName "SIGAT respaldo diario" -Action $accion -Trigger $hora -Description "Copia de seguridad de SIGAT (RNF-04)"
+```
+
+Para probarla en el momento: `Start-ScheduledTask -TaskName "SIGAT respaldo diario"`. El equipo debe estar encendido a esa hora. Guarde también una copia de la carpeta `respaldos` fuera del equipo (disco externo o nube).
 
 ## 10. Estructura del repositorio
 

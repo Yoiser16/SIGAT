@@ -30,7 +30,7 @@ flowchart LR
 - El navegador llama a `/api/...` en el mismo origen del frontend. En desarrollo, Vite reenvía esas llamadas al backend (`localhost:3000`). Por eso la cookie de sesión puede ser `sameSite=strict` y no hace falta configurar CORS.
 - Cada módulo del backend tiene sus rutas (`*.rutas.ts`) y, cuando la lógica lo amerita, un servicio (`*.servicio.ts`). Lo común está en `src/shared/`.
 
-## 2. Modelo de datos (sprints 1 a 3)
+## 2. Modelo de datos
 
 ```mermaid
 erDiagram
@@ -60,6 +60,13 @@ erDiagram
   Movimiento ||--o| Acta : "se firma en"
   Activo ||--o{ SolicitudBaja : "se solicita"
   Usuario ||--o{ SolicitudBaja : "solicita o resuelve"
+  Activo ||--o{ Mantenimiento : "recibe"
+  Usuario |o--o{ Mantenimiento : "ejecuta"
+  Activo ||--o{ RecepcionArrendado : "se recibe"
+  ContratoArrendamiento ||--o{ RecepcionArrendado : documenta
+  Activo ||--o{ DevolucionProveedor : "se devuelve"
+  ContratoArrendamiento ||--o{ DevolucionProveedor : documenta
+  Usuario ||--o{ Notificacion : recibe
 
   Sede { uuid id string codigo UK string nombre string direccion string ciudad bool activa }
   Area { uuid id string nombre uuid sedeId }
@@ -78,13 +85,16 @@ erDiagram
   Movimiento { uuid id enum tipo datetime fecha uuid trasladoId string observaciones }
   Acta { uuid id string numero UK string estadoEquipo string accesorios string firmaReceptorRuta string pdfRuta datetime fechaFirma }
   SolicitudBaja { uuid id enum motivo string justificacion enum estado datetime fechaResolucion string comentarioResolucion }
+  Mantenimiento { uuid id enum tipo enum estado date fechaProgramada date fechaEjecucion string diagnostico string actividades decimal costo bool generadoAutomaticamente }
+  RecepcionArrendado { uuid id date fecha string estadoFisico string accesorios string observaciones string_array fotos }
+  DevolucionProveedor { uuid id date fecha string estadoFisico string accesorios string observaciones string_array fotos }
+  Notificacion { uuid id string tipo string mensaje string enlace bool leida datetime fecha }
 ```
 
 - Todas las tablas tienen `id` UUID, `creadoEn` y `actualizadoEn`, salvo `EventoAuditoria`, que tiene `fecha`.
 - Índices exigidos por RNF-03: `codigo` y `serie` (únicos), `sedeId`, `responsableId` y `estado`, además de `categoriaId`.
-- Migraciones versionadas en `backend/prisma/migrations/`: `20260925120152_sprint1_base` (incluye el trigger de la bitácora) `20260925162840_sprint2_verificacion_parametros` (incluye el trigger que impide cambiar el código del activo) y `20260925232810_sprint3_movimientos_actas_bajas` (secuencia `acta_numero_seq` y triggers que impiden editar o borrar movimientos y actas).
+- Migraciones versionadas en `backend/prisma/migrations/`: `20260925120152_sprint1_base` (incluye el trigger de la bitácora) `20260925162840_sprint2_verificacion_parametros` (incluye el trigger que impide cambiar el código del activo) , `20260925232810_sprint3_movimientos_actas_bajas` (secuencia `acta_numero_seq` y triggers que impiden editar o borrar movimientos y actas) y `20260926014512_sprint4_mantenimientos_arrendamiento_alertas`. El Sprint 5 no agrega tablas.
 - **EsperadoVerificacion** no figura en la Tabla 6 del informe: es la tabla de apoyo que guarda la lista de activos esperados congelada al abrir una sesión (§5.7). La relación N:M de participantes la crea Prisma en la tabla `_ParticipantesVerificacion`.
-- Las entidades de los sprints siguientes se agregarán con nuevas migraciones.
 
 ## 3. Decisiones de diseño relevantes
 
@@ -150,6 +160,18 @@ erDiagram
 | Arrendamiento (HU-30 a HU-32) | Rutas `/proveedores` y `/contratos` (`contratos:gestionar` para escribir). La recepción asocia el activo arrendado al contrato. La devolución exige DISPONIBLE, deja DEVUELTO_PROVEEDOR y cancela los preventivos pendientes. Fotos con multer (3 × 5 MB, JPG/PNG/WebP) en `storage/arrendamiento/`, servidas por `GET /contratos/fotos/{tipo}/{id}/{indice}`. |
 | OpenAPI | Endpoints del sprint en `shared/openapi-sprint4.ts` (versión 0.4.0). |
 
+## 6.2 Indicadores, reportes, bitácora y parámetros (Sprint 5)
+
+| Tema | Implementación |
+|---|---|
+| Indicadores (HU-33) | `indicadores.servicio.ts` los calcula al consultar (`GET /indicadores?sedeId&desde&hasta`). Variación = (actual − base) ÷ base × 100. Cada indicador indica si mejora al bajar (`mejorSiBaja`). La línea base de la sede tiene prioridad sobre la general. |
+| Líneas base (HU-34) | `GET/PUT /lineas-base`; la unidad sale del indicador; no puede haber dos para el mismo indicador y la misma sede (409). Escritura con `parametros:editar` (ADMIN). |
+| Exportaciones (HU-35, HU-36) | `GET /exportar/{activos|movimientos|mantenimientos}?formato=xlsx|csv` reutiliza las funciones de filtro de cada listado (`construirFiltro`, `filtroMovimientos`, `consultaMantenimientos`). `indicadores/tabla.ts` genera Excel (exceljs: título, encabezado fijo, autofiltro, formato de pesos) y CSV (`;` y BOM UTF-8). Máximo 20 000 filas. Evento EXPORTAR en la bitácora. |
+| Reporte de verificación (HU-38) | `verificacion/reporte.ts`: PDF con pdfkit (resumen, fórmulas y listas con la acción sugerida, pie con página) y Excel de 7 hojas. `GET /verificaciones/{id}/reporte?formato=pdf|xlsx`. |
+| Bitácora (HU-37) | `GET /auditoria` (filtros y paginación; las fechas se interpretan en hora de Colombia) y `GET /auditoria/opciones`. Permiso de la Tabla 7 «Consultar tablero y reportes». Solo lectura: no hay rutas de escritura, la extensión de Prisma y el trigger lo impiden. |
+| Parámetros (HU-39) | `shared/parametros.ts` define grupo, etiqueta, valor por defecto y **esquema zod** de cada parámetro. `PUT /parametros` valida todos y guarda todos o ninguno, con un evento ACTUALIZAR (valores anteriores y nuevos). |
+| Tablero (frontend) | `pages/admin/Tablero.tsx` con recharts (barras de línea base frente a actual en %, línea de evolución con la línea base como referencia) y barras HTML para los totales. |
+
 ## 7. Seguridad (RNF-01)
 
 | Control | Implementación |
@@ -179,4 +201,15 @@ erDiagram
 
 ## 10. Despliegue y respaldo
 
-Se documentan en sprints posteriores (RNF-04: `pg_dump` + copia de `storage/` con el Programador de tareas de Windows).
+**Respaldo (RNF-04):** `npm run respaldo` ejecuta `backend/scripts/respaldo.ts`:
+1. `pg_dump -F c` de la base de `DATABASE_URL` a `respaldos/AAAA-MM-DD_HHmm/sigat.dump`. Busca `pg_dump.exe` en `C:\Program Files\PostgreSQL\<versión>\bin` o en `PG_BIN`.
+2. Copia `storage/` (actas, firmas, fotos, importaciones y correos).
+3. Escribe `respaldo.json` y conserva los últimos `RESPALDOS_A_CONSERVAR` (14).
+
+**Restauración:** `npm run restaurar -- <carpeta>` ejecuta `pg_restore --clean --if-exists --single-transaction` y reemplaza `storage/`. La carpeta anterior no se borra: se renombra a `storage-antes-de-restaurar-<marca>`. Pide confirmación escrita (`SI`), salvo con `--si`.
+
+**Prueba realizada (26/09/2026):** respaldo de `sigat` (0,19 MB) y restauración en la base nueva `sigat_restauracion`: 460 activos, 526 eventos de bitácora y 460 mantenimientos en ambas, y los triggers `acta_inmutable`, `activo_codigo_inmutable`, `evento_auditoria_inmutable` y `movimiento_inmutable` presentes.
+
+**Programación diaria:** Programador de tareas de Windows (README §9).
+
+**Despliegue en producción (recomendado):** `npm run build`; API con `node backend/dist/server.js` como servicio de Windows (por ejemplo con NSSM) y el frontend compilado (`frontend/dist`) servido por IIS o por un proxy inverso con HTTPS que redirija `/api` al puerto de la API. Configure `NODE_ENV=production` (exige cambio de contraseña temporal y cookie `secure`), un `JWT_SECRETO` largo, el SMTP real y `URL_PUBLICA`.

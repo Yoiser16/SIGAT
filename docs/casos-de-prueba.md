@@ -275,3 +275,49 @@ Casos por HU: HU-26: 3 · HU-27: 4 · HU-28: 3 · HU-29: 3 · HU-30: 2 · HU-31:
 | E2E-13 | HU-26, HU-27, HU-28 | Reportar falla y registrar la reparación | Portátil nuevo; técnico 1 | Preventivo programado visible; «Reportar falla» → en mantenimiento; «Registrar mantenimiento» con costo → vuelve a su estado; aparece en «Ejecutados»; indicador «Preventivos a tiempo» | Aprobado | — | Aprobado |
 | E2E-14 | HU-29 | Revisión de alertas y notificaciones | Portátil con garantía por vencer | El administrador ejecuta la revisión; aviso con garantías y archivo .eml; el coordinador ve la campana con notificaciones sin leer, las marca como leídas y no ve el botón de revisión | Aprobado | — | Aprobado |
 | E2E-15 | HU-30, HU-31, HU-32 | Proveedor, recepción y devolución | Proveedor nuevo; tableta arrendada; contrato CA-2024-001 | Proveedor en la lista; recepción con foto en el contrato; devolución → «Devuelto al proveedor»; hoja de vida con la sección de arrendamiento y la foto | Aprobado | — | Aprobado |
+
+---
+
+## Sprint 5 — Indicadores, reportes, bitácora y configuración
+
+Ejecución: 26/09/2026. Mismo entorno de los sprints anteriores.
+
+### Resumen
+
+| Conjunto | Casos nuevos | Aprobados en 1.ª ejecución | Fallidos en 1.ª ejecución | Aprobados al cierre |
+|---|---:|---:|---:|---:|
+| Backend (Vitest + Supertest) | 8 | 8 | 0 | 8 |
+| Frontend (Vitest) | 1 | 1 | 0 | 1 |
+| Extremo a extremo (Playwright) | 3 | 2 | 1 | 3 |
+| **Total del Sprint 5** | **12** | **11 (91,7 %)** | **1 (8,3 %)** | **12 (100 %)** |
+
+**Regresión:** en la primera ejecución completa falló **CP-15** (Sprint 1, matriz de permisos igual a la Tabla 7). La causa fue un permiso nuevo creado para la bitácora; se retiró y la bitácora usa «Consultar tablero y reportes» (ver el registro de desarrollo). En la ejecución final pasaron todos los casos anteriores. Total acumulado al cierre: **138 casos** (backend 106/106, frontend 14/14, E2E 18/18).
+
+Casos por HU: HU-33: 4 · HU-34: 2 · HU-35: 2 · HU-36: 2 · HU-37: 2 · HU-38: 2 · HU-39: 2. Un caso puede cubrir varias HU.
+
+### Backend
+
+| ID | HU | Descripción | Datos | Resultado esperado | Resultado 1.ª ejecución | Corrección aplicada | Resultado final |
+|---|---|---|---|---|---|---|---|
+| CP-112 | HU-33 | Discrepancia y horas-técnico frente a la línea base | Itagüí: dos sesiones cerradas en marzo de 2025 (20 % y 8 %); Bello: 10 % | Itagüí toma la última: 8 %, base 10,7 % (propia), variación −25,23 %; horas 90 (−30,77 %); evolución [20, 8]; Bello usa la base general 10,8 %; vista general 8,33 % y 96 h; fechas invertidas → 400 | Aprobado | — | Aprobado |
+| CP-113 | HU-33 | Preventivos a tiempo, actas firmadas y tarjetas | Envigado, febrero de 2025: 3 preventivos (0, 3 y 5 días de atraso), 1 cancelado, 1 correctivo; 3 movimientos, 1 con acta | 66,67 % (2 de 3) frente a 54,2 % (+23,01 %); actas 33,33 % sin línea base; tarjetas por estado, sede y categoría | Aprobado | — | Aprobado |
+| CP-114 | HU-34 | Líneas base | Coordinador guarda; admin edita la de mantenimientos y crea una de Rionegro; duplicado; datos inválidos | 403; 200 con 7 líneas y la unidad del indicador; bitácora con 54,2 → 55; 409; 400 | Aprobado | — | Aprobado |
+| CP-115 | HU-35 | Inventario a Excel y CSV con filtros | Rionegro + categoría Redes; un switch con «;» y comillas en los textos | Excel: título, encabezado en la fila 4, tantas filas como el listado, valor numérico; CSV: BOM, «;», comillas escapadas, filas = total + 1; evento EXPORTAR; formato pdf → 400 | Aprobado | — | Aprobado |
+| CP-116 | HU-36 | Movimientos y mantenimientos | Todos los movimientos; preventivos en vista «todos» | Excel con todas las filas; CSV con las columnas de fechas y «A tiempo»; solo preventivos | Aprobado | — | Aprobado |
+| CP-117 | HU-38 | Reporte de una verificación | Sesión de Bello con una lectura y un equipo sin etiqueta, cerrada | PDF válido (también para CONSULTA); Excel con 7 hojas (Resumen, Faltantes, Con diferencia, Otra sede, No registrados, Encontrados, Acciones sugeridas); resumen coincide; 2 eventos EXPORTAR | Aprobado | — | Aprobado |
+| CP-118 | HU-37 | Bitácora con filtros, solo lectura | Filtros por usuario, acción, entidad y fechas | Más reciente primero; filtros exactos; hoy > 0 y 2020 = 0; opciones; fechas invertidas → 400; todos los roles la leen, DELETE → 404, sin sesión → 401 | Aprobado (con el permiso nuevo) | En la regresión se retiró el permiso nuevo (falla de diseño detectada por CP-15); el caso se ajustó a la Tabla 7: todos los roles leen y nadie edita | Aprobado |
+| CP-119 | HU-39 | Parámetros | Valores inválidos (−2, correo malo, URL sin protocolo) junto con uno válido; clave desconocida; cambio válido | 400 con un error por parámetro y **nada** guardado; 400; tolerancia 5 aplicada en mantenimientos; destinatarios normalizados sin repetir; bitácora con 3 → 5; coordinador → 403 | Aprobado | — | Aprobado |
+
+### Frontend
+
+| ID | HU | Descripción | Datos | Resultado esperado | Resultado 1.ª ejecución | Corrección aplicada | Resultado final |
+|---|---|---|---|---|---|---|---|
+| CP-120 | HU-33 | Lectura de la variación | Discrepancia −25,93 %; a tiempo −10 % y +23,01 %; 0; sin dato | «▼ 25,93 % frente a la línea base» es mejora (bajar es mejor); bajar el cumplimiento empeora; subirlo mejora; igual; sin comparación | Aprobado | — | Aprobado |
+
+### Extremo a extremo (Playwright)
+
+| ID | HU | Descripción | Datos | Resultado esperado | Resultado 1.ª ejecución | Corrección aplicada | Resultado final |
+|---|---|---|---|---|---|---|---|
+| E2E-16 | HU-33, HU-34 | Tablero y línea base | Coordinador; administrador | Tarjetas con línea base 10,8 % y 54,2 %; gráficos; al filtrar Itagüí, 10,7 %; el coordinador no ve Parámetros; el admin cambia el tiempo de ubicación a 30 min y el tablero lo refleja | Aprobado | — | Aprobado |
+| E2E-17 | HU-35, HU-36, HU-37 | Exportar y ver en la bitácora | Inventario de Rionegro; mantenimientos | CSV con tantas filas como el listado y todas de Rionegro; Excel; bitácora filtrada por «Exportación» con el número de registros | Aprobado | — | Aprobado |
+| E2E-18 | HU-38, HU-39 | Reporte de verificación, parámetros y búsqueda global | Sesión de Rionegro; tolerancia −1 y 4 | PDF y Excel descargados; −1 muestra «No puede ser negativo.»; 4 se aplica en mantenimientos; la búsqueda global encuentra el activo y abre su hoja de vida | **Fallido**: sin activos en la base al ejecutar el archivo solo | Defecto **de la prueba**: dependía de activos creados por otras pruebas. Ahora crea el suyo | Aprobado |

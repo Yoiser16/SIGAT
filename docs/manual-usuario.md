@@ -240,3 +240,44 @@ Los traslados que llevan más de 3 días en tránsito se resaltan en rojo.
 4. **Devolución al proveedor:** en el contrato, **Devolver al proveedor** en la fila del equipo (solo si está *disponible*; si está asignado, primero registre la devolución del colaborador) → estado y accesorios → **Registrar devolución**. El equipo queda **Devuelto al proveedor**: sale de los listados, pero conserva su historia.
 
 ![Contrato](capturas/contrato-detalle.png)
+
+## 16. Tablero de indicadores (todos los roles)
+
+**Tablero de indicadores** en el menú. Filtre por sede y por rango de fechas (por defecto, del 1 de enero a hoy).
+
+- Cinco tarjetas: **índice de discrepancia**, **horas-técnico por verificación**, **preventivos a tiempo**, **movimientos con acta firmada** y **tiempo para ubicar un equipo**. Cada una muestra el valor actual, la línea base del diagnóstico de diciembre de 2025 y la variación: verde si mejoró, rojo si empeoró.
+- Gráfico «Línea base frente al valor actual» y la evolución del índice de discrepancia de cada verificación cerrada.
+- Totales de activos por estado, sede y categoría; mantenimientos vencidos, contratos por vencer y bajas del periodo (clic para ir a cada pantalla).
+
+![Tablero](capturas/tablero.png)
+
+## 17. Exportar a Excel y CSV
+
+- **Activos, Movimientos y Mantenimientos** tienen los botones **Exportar Excel** y **Exportar CSV**. Se exporta exactamente lo que muestra la pantalla con los filtros aplicados (sin límite de páginas).
+- **Verificaciones:** en una sesión cerrada, **Descargar PDF** y **Descargar Excel** entregan el resumen y el detalle de la conciliación con las acciones sugeridas.
+- Cada exportación queda registrada en la bitácora.
+
+## 18. Bitácora
+
+**Administración → Bitácora**. Filtre por usuario, entidad, acción y fechas; **Ver cambios** muestra los valores anteriores y los nuevos. La bitácora es de solo lectura: nadie puede editarla ni borrarla.
+
+![Bitácora](capturas/bitacora.png)
+
+## 19. Parámetros y líneas base (solo Administrador)
+
+**Administración → Parámetros**:
+- **General:** URL pública (a donde apunta el QR de las etiquetas).
+- **Mantenimientos:** tolerancia en días para considerar un preventivo «a tiempo».
+- **Alertas:** anticipación de mantenimientos, garantías y contratos, días en tránsito y destinatarios del correo diario.
+- **Etiquetas QR:** márgenes y separaciones de la hoja carta.
+- **Líneas base:** edite los valores del diagnóstico o agregue una línea base por sede con **Agregar línea base**.
+
+Si un valor no es válido, SIGAT lo señala junto al campo y no guarda ningún cambio. Cada cambio queda en la bitácora.
+
+![Parámetros](capturas/parametros.png)
+
+## 20. Búsqueda global
+
+En la barra superior del escritorio, escriba un código, una serie, una marca o el nombre o documento de un responsable: los resultados aparecen mientras escribe. Un clic abre la hoja de vida; Enter abre el listado completo.
+
+![Búsqueda global](capturas/busqueda-global.png)
