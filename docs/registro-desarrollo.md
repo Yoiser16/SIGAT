@@ -448,3 +448,24 @@ No se encontraron fallas de la aplicación: los 8 casos del backend y el caso de
 | **Total** | **39** | **139** | **118 (84,9 %)** |
 
 Al cierre, los 139 casos están aprobados. El porcentaje de aprobación en la 1.ª ejecución pasó de 77,3 % a más del 90 % desde el Sprint 3.
+
+---
+
+## Revisión final del proyecto (26/09/2026)
+
+A pedido del usuario se hizo una revisión completa: ejecución de todas las pruebas, compilación de producción, carga de demostración desde cero y revisión de seguridad de lo construido. Hallazgos y correcciones:
+
+| # | Hallazgo | Tipo | Corrección | Evidencia |
+|---|---|---|---|---|
+| 1 | `npm run seed:demo` fallaba de forma intermitente en una base nueva: su transacción (436 activos + historia de mantenimientos) superaba el límite de 5 s de Prisma en un equipo cargado. Nunca se había ejecutado después de agregarle la historia en el Sprint 4 | Defecto | Límite de 120 s, igual que la importación | Base temporal `sigat_demo_prueba`: 436 activos, 436 preventivos programados (19 vencidos) y 191 mantenimientos de historia |
+| 2 | Las exportaciones CSV no neutralizaban textos que Excel ejecuta como fórmulas (*CSV injection*): unas observaciones que empiecen por «=» se convertirían en fórmula al abrir el archivo | Seguridad | Se antepone un apóstrofo a los textos que empiezan por = + - @ (los números no cambian). El Excel (.xlsx) ya guardaba todo como texto | CP-122 |
+| 3 | En producción se aceptaba el secreto JWT de ejemplo del `.env.example`, con el que cualquiera podría falsificar sesiones | Seguridad | En producción, el servidor no arranca si `JWT_SECRETO` tiene menos de 32 caracteres o es el de ejemplo | CP-123 |
+| 4 | Una ejecución de las pruebas del frontend no arrancó («no tests») y una de las E2E no inició su servidor en 5 min, por la carga del equipo (compilación y bases temporales al mismo tiempo) | Infraestructura | Se repitieron por separado: 15/15 y 18/18 | — |
+
+**Resultado de la revisión:** lint sin errores; `npm run build` del backend correcto; backend **108/108**, frontend **15/15** y E2E **18/18** (16,9 min). Total acumulado: **141 casos, todos aprobados**.
+
+**Pendientes que no dependen del código:**
+- La captura del correo de alertas en Mailpit (§13): hay que instalar Mailpit (README §8), pulsar «Ejecutar revisión de alertas ahora» y tomar la captura en http://localhost:8025.
+- RNF-05: probar el escaneo en un iPhone con Safari.
+- La medición del «tiempo para ubicar un equipo» en la prueba piloto (con cronómetro).
+- Decidir si la bitácora queda para todos los roles o solo para coordinador y administrador (cambio de la Tabla 7).

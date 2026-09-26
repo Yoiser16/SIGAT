@@ -322,3 +322,16 @@ Casos por HU: HU-33: 4 · HU-34: 2 · HU-35: 2 · HU-36: 2 · HU-37: 3 · HU-38:
 | E2E-16 | HU-33, HU-34 | Tablero y línea base | Coordinador; administrador | Tarjetas con línea base 10,8 % y 54,2 %; gráficos; al filtrar Itagüí, 10,7 %; el coordinador no ve Parámetros; el admin cambia el tiempo de ubicación a 30 min y el tablero lo refleja | Aprobado | — | Aprobado |
 | E2E-17 | HU-35, HU-36, HU-37 | Exportar y ver en la bitácora | Inventario de Rionegro; mantenimientos | CSV con tantas filas como el listado y todas de Rionegro; Excel; bitácora filtrada por «Exportación» con el número de registros | Aprobado | — | Aprobado |
 | E2E-18 | HU-38, HU-39 | Reporte de verificación, parámetros y búsqueda global | Sesión de Rionegro; tolerancia −1 y 4 | PDF y Excel descargados; −1 muestra «No puede ser negativo.»; 4 se aplica en mantenimientos; la búsqueda global encuentra el activo y abre su hoja de vida | **Fallido**: sin activos en la base al ejecutar el archivo solo | Defecto **de la prueba**: dependía de activos creados por otras pruebas. Ahora crea el suyo | Aprobado |
+
+---
+
+## Revisión final (26/09/2026)
+
+Casos agregados en la revisión final del proyecto. Los defectos se encontraron por revisión de código, no por una prueba; cada caso se escribió junto con su corrección.
+
+| ID | HU | Descripción | Datos | Resultado esperado | Resultado 1.ª ejecución | Corrección aplicada | Resultado final |
+|---|---|---|---|---|---|---|---|
+| CP-122 | HU-35 | CSV sin inyección de fórmulas | Textos que empiezan por =, + y @; números negativos y decimales | Los textos llevan un apóstrofo delante; los números no cambian (−5; 1,5) | Aprobado | — | Aprobado |
+| CP-123 | HU-01 | Secreto JWT seguro en producción | Secreto de ejemplo, secreto corto y secreto aleatorio de 32 caracteres; el de ejemplo en desarrollo | Producción rechaza los dos primeros y acepta el tercero; desarrollo acepta el de ejemplo | Aprobado | — | Aprobado |
+
+**Ejecución completa final:** backend 108/108, frontend 15/15, E2E 18/18. **Total acumulado: 141 casos, todos aprobados.**
