@@ -20,7 +20,14 @@ export const config = {
     return requerida('DATABASE_URL');
   },
   get jwtSecreto() {
-    return requerida('JWT_SECRETO');
+    const secreto = requerida('JWT_SECRETO');
+    // RNF-01: en producción no se acepta el secreto de ejemplo ni uno corto (se podrían falsificar sesiones).
+    if (this.entorno === 'production' && (secreto.length < 32 || /cambie|cambiar/i.test(secreto))) {
+      throw new Error(
+        'JWT_SECRETO no es seguro para producción: use una cadena aleatoria de al menos 32 caracteres.',
+      );
+    }
+    return secreto;
   },
   sesionHoras: Number(process.env.SESION_HORAS ?? 8),
   /** Costo de bcrypt (RNF-01 exige >= 10). */
