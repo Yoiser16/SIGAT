@@ -2,11 +2,14 @@
  * HU-14: hoja de vida del activo. Reúne en una sola respuesta los datos del
  * activo, su garantía y contrato, la línea de tiempo (bitácora) y las veces que
  * fue leído en verificaciones de inventario, sus movimientos con actas (HU-20,
- * HU-24) y las solicitudes de baja. Los mantenimientos se agregan en el Sprint 4.
+ * HU-24), las solicitudes de baja, los mantenimientos (HU-27) y, si es arrendado,
+ * la recepción y la devolución documentadas (HU-31, HU-32).
  */
 import { noEncontrado, solicitudInvalida } from '../../shared/errores.js';
+import { leerParametros } from '../../shared/parametros.js';
 import { prisma } from '../../shared/prisma.js';
 import { extraerCodigo } from '../../shared/qr.js';
+import { aTiempo } from '../mantenimientos/mantenimientos.servicio.js';
 import { conEstadoFirma, incluirMovimiento } from '../movimientos/movimientos.servicio.js';
 import { incluirActivo } from './activos.servicio.js';
 
@@ -52,7 +55,16 @@ export async function obtenerHojaDeVida(referencia: string) {
       codigo ? `No existe ningún activo con el código ${codigo}.` : 'El activo no existe.',
     );
 
-  const [eventos, lecturas, movimientos, bajas] = await Promise.all([
+  const [
+    eventos,
+    lecturas,
+    movimientos,
+    bajas,
+    mantenimientos,
+    recepciones,
+    devoluciones,
+    parametros,
+  ] = await Promise.all([
     prisma.eventoAuditoria.findMany({
       where: { entidad: 'Activo', entidadId: activo.id },
       orderBy: { fecha: 'desc' },
@@ -102,6 +114,23 @@ export async function obtenerHojaDeVida(referencia: string) {
         solicitadaPor: { select: { colaborador: { select: { nombres: true, apellidos: true } } } },
       },
     }),
+    prisma.mantenimiento.findMany({
+      where: { activoId: activo.id },
+      // Primero los programados; luego los cerrados, del más reciente al más antiguo.
+      orderBy: [{ fechaEjecucion: { sort: 'desc', nulls: 'first' } }, { fechaProgramada: 'desc' }],
+      include: {
+        tecnico: { select: { colaborador: { select: { nombres: true, apellidos: true } } } },
+      },
+    }),
+    prisma.recepcionArrendado.findMany({
+      where: { activoId: activo.id },
+      orderBy: { fecha: 'desc' },
+    }),
+    prisma.devolucionProveedor.findMany({
+      where: { activoId: activo.id },
+      orderBy: { fecha: 'desc' },
+    }),
+    leerParametros(prisma, ['TOLERANCIA_MANTENIMIENTO_DIAS']),
   ]);
 
   const hoy = Date.now();
@@ -126,5 +155,11 @@ export async function obtenerHojaDeVida(referencia: string) {
     verificaciones: lecturas,
     movimientos: await conEstadoFirma(movimientos),
     bajas,
+    mantenimientos: mantenimientos.map((m) => ({
+      ...m,
+      aTiempo: aTiempo(m, Number(parametros.TOLERANCIA_MANTENIMIENTO_DIAS)),
+    })),
+    recepciones,
+    devoluciones,
   };
 }

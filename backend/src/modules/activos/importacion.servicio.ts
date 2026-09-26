@@ -18,6 +18,7 @@ import { conflicto, noEncontrado, solicitudInvalida } from '../../shared/errores
 import { prisma } from '../../shared/prisma.js';
 import { normalizarTexto, similitudNombres } from '../../shared/texto.js';
 import { registrarEvento } from '../auditoria/auditoria.servicio.js';
+import { programarPreventivosFaltantes } from '../mantenimientos/mantenimientos.servicio.js';
 import { formatearCodigo } from './activos.servicio.js';
 import {
   COLUMNAS,
@@ -497,6 +498,7 @@ export async function confirmarImportacion(
         });
 
         await tx.activo.createMany({ data: activos });
+        await programarPreventivosFaltantes(tx); // HU-26: primer preventivo de cada activo
         await tx.eventoAuditoria.createMany({
           data: activos.map((a) => ({
             usuarioId: ctx.usuarioId,

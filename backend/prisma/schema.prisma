@@ -60,6 +60,17 @@ enum EstadoSolicitudBaja {
   RECHAZADA
 }
 
+enum TipoMantenimiento {
+  PREVENTIVO
+  CORRECTIVO
+}
+
+enum EstadoMantenimiento {
+  PROGRAMADO
+  EJECUTADO
+  CANCELADO
+}
+
 enum MotivoBaja {
   OBSOLESCENCIA
   DANO_IRREPARABLE
@@ -145,6 +156,8 @@ model Usuario {
   movimientos          Movimiento[]
   bajasSolicitadas     SolicitudBaja[]       @relation("SolicitanteBaja")
   bajasResueltas       SolicitudBaja[]       @relation("ResolutorBaja")
+  mantenimientos       Mantenimiento[]
+  notificaciones       Notificacion[]
 }
 
 model Categoria {
@@ -183,15 +196,18 @@ model Activo {
   creadoEn         DateTime     @default(now())
   actualizadoEn    DateTime     @updatedAt
 
-  categoria   Categoria              @relation(fields: [categoriaId], references: [id])
-  contrato    ContratoArrendamiento? @relation(fields: [contratoId], references: [id])
-  sede        Sede                   @relation(fields: [sedeId], references: [id])
-  area        Area?                  @relation(fields: [areaId], references: [id])
-  responsable Colaborador?           @relation(fields: [responsableId], references: [id])
-  lecturas    LecturaVerificacion[]
-  esperadoEn  EsperadoVerificacion[]
-  movimientos Movimiento[]
-  bajas       SolicitudBaja[]
+  categoria             Categoria              @relation(fields: [categoriaId], references: [id])
+  contrato              ContratoArrendamiento? @relation(fields: [contratoId], references: [id])
+  sede                  Sede                   @relation(fields: [sedeId], references: [id])
+  area                  Area?                  @relation(fields: [areaId], references: [id])
+  responsable           Colaborador?           @relation(fields: [responsableId], references: [id])
+  lecturas              LecturaVerificacion[]
+  esperadoEn            EsperadoVerificacion[]
+  movimientos           Movimiento[]
+  bajas                 SolicitudBaja[]
+  mantenimientos        Mantenimiento[]
+  recepciones           RecepcionArrendado[]
+  devolucionesProveedor DevolucionProveedor[]
 
   // Índices exigidos por RNF-03 (codigo y serie ya son únicos, lo que crea su índice)
   @@index([sedeId])
@@ -228,8 +244,10 @@ model ContratoArrendamiento {
   creadoEn              DateTime @default(now())
   actualizadoEn         DateTime @updatedAt
 
-  proveedor Proveedor @relation(fields: [proveedorId], references: [id])
-  activos   Activo[]
+  proveedor    Proveedor             @relation(fields: [proveedorId], references: [id])
+  activos      Activo[]
+  recepciones  RecepcionArrendado[]
+  devoluciones DevolucionProveedor[]
 }
 
 // ───────────── Auditoría (RF-13) ─────────────
@@ -420,4 +438,86 @@ model SolicitudBaja {
 
   @@index([estado])
   @@index([activoId])
+}
+
+// ───────────── Mantenimientos (RF-08) ─────────────
+
+model Mantenimiento {
+  id                      String              @id @default(uuid()) @db.Uuid
+  activoId                String              @db.Uuid
+  tipo                    TipoMantenimiento
+  estado                  EstadoMantenimiento @default(PROGRAMADO)
+  fechaProgramada         DateTime?           @db.Date
+  fechaEjecucion          DateTime?           @db.Date
+  tecnicoId               String?             @db.Uuid
+  diagnostico             String?
+  actividades             String?
+  costo                   Decimal?            @db.Decimal(14, 2)
+  generadoAutomaticamente Boolean             @default(false)
+  creadoEn                DateTime            @default(now())
+  actualizadoEn           DateTime            @updatedAt
+
+  activo  Activo   @relation(fields: [activoId], references: [id])
+  tecnico Usuario? @relation(fields: [tecnicoId], references: [id])
+
+  @@index([estado, fechaProgramada])
+  @@index([activoId])
+}
+
+// ───────────── Arrendamiento: recepción y devolución documentadas (RF-10) ─────────────
+
+model RecepcionArrendado {
+  id            String   @id @default(uuid()) @db.Uuid
+  activoId      String   @db.Uuid
+  contratoId    String   @db.Uuid
+  fecha         DateTime @db.Date
+  estadoFisico  String
+  accesorios    String
+  observaciones String?
+  fotos         String[] @default([])
+  registradoEn  DateTime @default(now())
+  creadoEn      DateTime @default(now())
+  actualizadoEn DateTime @updatedAt
+
+  activo   Activo                @relation(fields: [activoId], references: [id])
+  contrato ContratoArrendamiento @relation(fields: [contratoId], references: [id])
+
+  @@index([contratoId])
+}
+
+model DevolucionProveedor {
+  id            String   @id @default(uuid()) @db.Uuid
+  activoId      String   @db.Uuid
+  contratoId    String   @db.Uuid
+  fecha         DateTime @db.Date
+  estadoFisico  String
+  accesorios    String
+  observaciones String?
+  fotos         String[] @default([])
+  registradoEn  DateTime @default(now())
+  creadoEn      DateTime @default(now())
+  actualizadoEn DateTime @updatedAt
+
+  activo   Activo                @relation(fields: [activoId], references: [id])
+  contrato ContratoArrendamiento @relation(fields: [contratoId], references: [id])
+
+  @@index([contratoId])
+}
+
+// ───────────── Notificaciones en la aplicación (RF-09) ─────────────
+
+model Notificacion {
+  id            String   @id @default(uuid()) @db.Uuid
+  usuarioId     String   @db.Uuid
+  tipo          String // ALERTAS_DIARIAS, …
+  mensaje       String
+  enlace        String?
+  leida         Boolean  @default(false)
+  fecha         DateTime @default(now())
+  creadoEn      DateTime @default(now())
+  actualizadoEn DateTime @updatedAt
+
+  usuario Usuario @relation(fields: [usuarioId], references: [id])
+
+  @@index([usuarioId, leida])
 }

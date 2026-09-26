@@ -13,6 +13,7 @@ import {
   z,
 } from '../../shared/validar.js';
 import { contexto, diferencias, registrarEvento } from '../auditoria/auditoria.servicio.js';
+import { programarPreventivosFaltantes } from '../mantenimientos/mantenimientos.servicio.js';
 import {
   ESTADOS_RETIRADOS,
   incluirActivo,
@@ -210,6 +211,7 @@ rutasActivos.post('/', requierePermiso('activos:editar'), async (req, res) => {
       entidadId: creado.id,
       nuevos: registro,
     });
+    await programarPreventivosFaltantes(tx); // HU-26
     return creado;
   });
   res.status(201).json(activo);

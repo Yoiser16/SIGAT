@@ -14,6 +14,8 @@ import { generarColaboradores } from '../prisma/datos/colaboradores.js';
 import { generarInventario } from '../prisma/datos/inventario.js';
 import { registrarEvento } from '../src/modules/auditoria/auditoria.servicio.js';
 import { formatearCodigo } from '../src/modules/activos/activos.servicio.js';
+import { programarPreventivosFaltantes } from '../src/modules/mantenimientos/mantenimientos.servicio.js';
+import { crearHistoriaMantenimientos } from './historia-mantenimientos.js';
 import { prisma } from '../src/shared/prisma.js';
 
 try {
@@ -68,8 +70,15 @@ try {
     };
   });
 
+  let historia = { ejecutados: 0, vencidos: 0 };
   await prisma.$transaction(async (tx) => {
     await tx.activo.createMany({ data: activos });
+    historia = await crearHistoriaMantenimientos(
+      tx,
+      activos,
+      new Map(categorias.map((c) => [c.id, c.frecuenciaMantenimientoDias])),
+    );
+    await programarPreventivosFaltantes(tx);
     for (const [categoriaId, ultimo] of consecutivos) {
       await tx.categoria.update({
         where: { id: categoriaId },
@@ -87,6 +96,9 @@ try {
   });
 
   console.log(`✔ ${activos.length} activos de demostración cargados.`);
+  console.log(
+    `  Mantenimientos: ${historia.ejecutados} ejecutados de historia y ${historia.vencidos} preventivos vencidos (para ver las alertas).`,
+  );
   console.log(
     `  Asignados: ${activos.filter((a) => a.responsableId).length} · Arrendados: ${activos.filter((a) => a.propiedad === 'ARRENDADO').length} · Para revisión: ${activos.filter((a) => a.requiereRevision).length}`,
   );

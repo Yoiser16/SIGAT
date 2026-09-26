@@ -28,6 +28,30 @@ export const PARAMETROS = {
     descripcion: 'Hoja de etiquetas: espacio entre filas de etiquetas, en milímetros.',
     porDefecto: () => 0,
   },
+  TOLERANCIA_MANTENIMIENTO_DIAS: {
+    descripcion: 'Días de tolerancia para considerar un preventivo ejecutado «a tiempo» (§5.5).',
+    porDefecto: () => 3,
+  },
+  ALERTA_MANTENIMIENTO_DIAS: {
+    descripcion: 'Alertas: anticipación, en días, de los mantenimientos preventivos por vencer.',
+    porDefecto: () => 7,
+  },
+  ALERTA_GARANTIA_DIAS: {
+    descripcion: 'Alertas: anticipación, en días, de las garantías por vencer.',
+    porDefecto: () => 30,
+  },
+  ALERTA_CONTRATO_DIAS: {
+    descripcion: 'Alertas: anticipación, en días, de los contratos de arrendamiento por vencer.',
+    porDefecto: () => 30,
+  },
+  ALERTA_TRANSITO_DIAS: {
+    descripcion: 'Alertas: días en tránsito a partir de los cuales se avisa de un traslado.',
+    porDefecto: () => 3,
+  },
+  DESTINATARIOS_ALERTAS: {
+    descripcion: 'Correos que reciben el resumen diario de alertas (separados por coma).',
+    porDefecto: () => 'coordinador.ti@altovalle.co, tecnico1@altovalle.co, tecnico2@altovalle.co',
+  },
 } as const;
 
 export type ClaveParametro = keyof typeof PARAMETROS;
