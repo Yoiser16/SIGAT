@@ -42,7 +42,10 @@ function aTexto(v: Valor): string {
 }
 
 function celdaCsv(v: Valor): string {
-  const t = aTexto(v);
+  let t = aTexto(v);
+  // Inyección de fórmulas (CSV injection): un texto escrito por un usuario que empiece
+  // por = + - @ se ejecutaría como fórmula al abrirlo en Excel. Se antepone un apóstrofo.
+  if (typeof v === 'string' && /^[=+\-@\t\r]/.test(t)) t = `'${t}`;
   return /[;"\r\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
 }
 
