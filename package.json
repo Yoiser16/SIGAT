@@ -22,7 +22,9 @@
     "format": "prettier --write .",
     "build": "npm run build -w backend && npm run build -w frontend",
     "dev:celular": "concurrently -n api,web -c blue,magenta \"npm run dev -w backend\" \"npm run dev:celular -w frontend\"",
-    "parametro": "npm run parametro -w backend --"
+    "parametro": "npm run parametro -w backend --",
+    "respaldo": "npm run respaldo -w backend",
+    "restaurar": "npm run restaurar -w backend --"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.1",

@@ -18,7 +18,9 @@
     "postinstall": "prisma generate",
     "db:reiniciar-pruebas": "tsx --env-file-if-exists=.env scripts/reiniciar-base-pruebas.ts",
     "api:e2e": "tsx --env-file-if-exists=.env src/server.ts",
-    "parametro": "tsx --env-file-if-exists=.env scripts/parametro.ts"
+    "parametro": "tsx --env-file-if-exists=.env scripts/parametro.ts",
+    "respaldo": "tsx --env-file-if-exists=.env scripts/respaldo.ts",
+    "restaurar": "tsx --env-file-if-exists=.env scripts/restaurar.ts"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.0",
