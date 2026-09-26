@@ -33,7 +33,7 @@ export const documentoOpenApi = {
   openapi: '3.0.3',
   info: {
     title: 'SIGAT — API REST',
-    version: '0.2.0 (Sprint 2)',
+    version: '0.3.0 (Sprint 3)',
     description:
       'Sistema Integral de Gestión de Activos Tecnológicos con identificación QR — Distribuciones Altovalle S.A.S.\n\n' +
       'La sesión viaja en una cookie httpOnly (`sigat_sesion`) que se obtiene con `POST /auth/login`. ' +
@@ -49,6 +49,8 @@ export const documentoOpenApi = {
     { name: 'Etiquetas QR', description: 'HU-10, HU-11 (RF-03)' },
     { name: 'Hoja de vida', description: 'HU-13, HU-14 (RF-04)' },
     { name: 'Verificación', description: 'HU-16, HU-17 (RF-07)' },
+    { name: 'Movimientos', description: 'HU-18 a HU-24 (RF-05, RF-06)' },
+    { name: 'Bajas', description: 'HU-25 (RF-02)' },
   ],
   components: {
     securitySchemes: { cookieSesion: { type: 'apiKey', in: 'cookie', name: 'sigat_sesion' } },
@@ -724,6 +726,255 @@ export const documentoOpenApi = {
         responses: {
           200: respuesta('Sesión cerrada con totales'),
           409: respuesta('Ya estaba cerrada', ref('Error')),
+        },
+      },
+    },
+    '/movimientos/asignacion': {
+      post: {
+        tags: ['Movimientos'],
+        summary: 'Registrar la asignación de un activo disponible (HU-18)',
+        description:
+          'Queda pendiente de firma: el activo no cambia hasta firmar el acta (POST /actas/{movimientoId}/firmar). El colaborador debe ser de la misma sede.',
+        requestBody: {
+          required: true,
+          content: json({
+            type: 'object',
+            required: ['activoId', 'colaboradorId'],
+            properties: {
+              activoId: uuidQ,
+              colaboradorId: uuidQ,
+              observaciones: { type: 'string', nullable: true },
+            },
+          }),
+        },
+        responses: {
+          201: respuesta('Movimiento pendiente de firma'),
+          409: respuesta(
+            'Transición inválida (REQUIERE_DEVOLUCION, OTRA_SEDE, TRANSICION_INVALIDA)',
+            ref('Error'),
+          ),
+          ...errores,
+        },
+      },
+    },
+    '/movimientos/devolucion': {
+      post: {
+        tags: ['Movimientos'],
+        summary: 'Registrar la devolución de un activo asignado (HU-21)',
+        requestBody: {
+          required: true,
+          content: json({
+            type: 'object',
+            required: ['activoId'],
+            properties: { activoId: uuidQ, observaciones: { type: 'string', nullable: true } },
+          }),
+        },
+        responses: {
+          201: respuesta('Movimiento pendiente de firma'),
+          409: respuesta('El activo no está asignado', ref('Error')),
+          ...errores,
+        },
+      },
+    },
+    '/movimientos/traslado': {
+      post: {
+        tags: ['Movimientos'],
+        summary: 'Iniciar un traslado entre sedes: el activo queda EN_TRANSITO (HU-22)',
+        description:
+          'La salida no lleva acta. Si el activo está asignado responde 409 REQUIERE_DEVOLUCION.',
+        requestBody: {
+          required: true,
+          content: json({
+            type: 'object',
+            required: ['activoId', 'sedeDestinoId'],
+            properties: {
+              activoId: uuidQ,
+              sedeDestinoId: uuidQ,
+              observaciones: { type: 'string', nullable: true },
+            },
+          }),
+        },
+        responses: {
+          201: respuesta('Salida registrada'),
+          409: respuesta('Transición inválida', ref('Error')),
+          ...errores,
+        },
+      },
+    },
+    '/movimientos/traslado/{id}/recepcion': {
+      post: {
+        tags: ['Movimientos'],
+        summary: 'Confirmar la recepción en la sede destino (HU-23)',
+        description:
+          'id = identificador del traslado (el de la salida). Queda pendiente de firma del acta de recepción.',
+        parameters: idPath,
+        requestBody: {
+          content: json({
+            type: 'object',
+            properties: { observaciones: { type: 'string', nullable: true } },
+          }),
+        },
+        responses: {
+          201: respuesta('Recepción pendiente de firma'),
+          409: respuesta('Traslado ya recibido o no vigente', ref('Error')),
+        },
+      },
+    },
+    '/movimientos/traslados-pendientes': {
+      get: {
+        tags: ['Movimientos'],
+        summary: 'Traslados en tránsito por recibir',
+        parameters: [consulta('sedeDestinoId', uuidQ)],
+        responses: { 200: respuesta('Traslados con días en tránsito') },
+      },
+    },
+    '/movimientos': {
+      get: {
+        tags: ['Movimientos'],
+        summary: 'Historial de movimientos y actas (HU-24)',
+        description:
+          'Cada movimiento incluye estadoFirma: FIRMADA, PENDIENTE, REEMPLAZADO, SIN_ACTA o NO_APLICA.',
+        parameters: [
+          consulta('activoId', uuidQ),
+          consulta('colaboradorId', uuidQ, 'Como quien recibe o quien devuelve'),
+          consulta('sedeId', uuidQ),
+          consulta('tipo', {
+            type: 'string',
+            enum: ['ASIGNACION', 'DEVOLUCION', 'TRASLADO_SALIDA', 'TRASLADO_RECEPCION'],
+          }),
+          consulta('desde', { type: 'string', format: 'date' }),
+          consulta('hasta', { type: 'string', format: 'date' }),
+          ...paginacion,
+        ],
+        responses: { 200: respuesta('Página de movimientos', ref('Pagina')) },
+      },
+    },
+    '/movimientos/{id}': {
+      get: {
+        tags: ['Movimientos'],
+        summary: 'Detalle de un movimiento',
+        parameters: idPath,
+        responses: { 200: respuesta('Movimiento'), 404: respuesta('No existe', ref('Error')) },
+      },
+    },
+    '/actas/{movimientoId}/firmar': {
+      post: {
+        tags: ['Movimientos'],
+        summary: 'Firmar el acta en pantalla y generar el PDF (HU-19, HU-20)',
+        description:
+          'Crea el acta con número ACT-AAAA-NNNNN, guarda la firma y el PDF en storage/ y aplica el cambio al activo. El acta es inmutable.',
+        parameters: [{ name: 'movimientoId', in: 'path', required: true, schema: uuidQ }],
+        requestBody: {
+          required: true,
+          content: json({
+            type: 'object',
+            required: [
+              'estadoEquipo',
+              'accesorios',
+              'nombreFirmante',
+              'documentoFirmante',
+              'firma',
+            ],
+            properties: {
+              estadoEquipo: { type: 'string' },
+              accesorios: { type: 'string' },
+              observaciones: { type: 'string', nullable: true },
+              nombreFirmante: { type: 'string' },
+              documentoFirmante: { type: 'string', example: '1037654321' },
+              firma: { type: 'string', description: 'data:image/png;base64,…' },
+            },
+          }),
+        },
+        responses: {
+          201: respuesta('Acta firmada'),
+          409: respuesta('Ya firmada, reemplazada o transición inválida', ref('Error')),
+          ...errores,
+        },
+      },
+    },
+    '/actas/{id}/pdf': {
+      get: {
+        tags: ['Movimientos'],
+        summary: 'Descargar el PDF del acta (HU-20)',
+        parameters: idPath,
+        responses: {
+          200: {
+            description: 'PDF',
+            content: { 'application/pdf': { schema: { type: 'string', format: 'binary' } } },
+          },
+          404: respuesta('No existe', ref('Error')),
+        },
+      },
+    },
+    '/bajas': {
+      get: {
+        tags: ['Bajas'],
+        summary: 'Solicitudes de baja',
+        parameters: [
+          consulta('estado', { type: 'string', enum: ['PENDIENTE', 'APROBADA', 'RECHAZADA'] }),
+          consulta('activoId', uuidQ),
+        ],
+        responses: { 200: respuesta('Solicitudes') },
+      },
+      post: {
+        tags: ['Bajas'],
+        summary: 'Solicitar la baja de un activo (HU-25)',
+        requestBody: {
+          required: true,
+          content: json({
+            type: 'object',
+            required: ['activoId', 'motivo', 'justificacion'],
+            properties: {
+              activoId: uuidQ,
+              motivo: {
+                type: 'string',
+                enum: ['OBSOLESCENCIA', 'DANO_IRREPARABLE', 'PERDIDA', 'HURTO'],
+              },
+              justificacion: { type: 'string' },
+            },
+          }),
+        },
+        responses: {
+          201: respuesta('Solicitud pendiente'),
+          409: respuesta('Ya hay una pendiente o el activo está retirado', ref('Error')),
+          ...errores,
+        },
+      },
+    },
+    '/bajas/{id}/aprobar': {
+      post: {
+        tags: ['Bajas'],
+        summary: 'Aprobar la baja: el activo queda DADO_DE_BAJA (COORDINADOR o ADMIN)',
+        description:
+          'Si el activo está asignado se exige la devolución (409 REQUIERE_DEVOLUCION), salvo pérdida o hurto: se registra la desvinculación automáticamente.',
+        parameters: idPath,
+        requestBody: {
+          content: json({ type: 'object', properties: { comentario: { type: 'string' } } }),
+        },
+        responses: {
+          200: respuesta('Aprobada'),
+          409: respuesta('Ya resuelta o requiere devolución', ref('Error')),
+          ...errores,
+        },
+      },
+    },
+    '/bajas/{id}/rechazar': {
+      post: {
+        tags: ['Bajas'],
+        summary: 'Rechazar la solicitud (COORDINADOR o ADMIN)',
+        parameters: idPath,
+        requestBody: {
+          required: true,
+          content: json({
+            type: 'object',
+            required: ['comentario'],
+            properties: { comentario: { type: 'string' } },
+          }),
+        },
+        responses: {
+          200: respuesta('Rechazada'),
+          409: respuesta('Ya resuelta', ref('Error')),
+          ...errores,
         },
       },
     },
