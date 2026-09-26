@@ -16,6 +16,8 @@ const variables = {
   JWT_SECRETO: env.JWT_SECRETO ?? 'secreto-de-pruebas',
   BCRYPT_COSTO: '10',
   RUTA_STORAGE: path.join(os.tmpdir(), 'sigat-pruebas-storage'),
+  // Las pruebas no dependen de un servidor SMTP: el correo de alertas se guarda como .eml.
+  SMTP_DESACTIVADO: 'true',
 };
 
 export default defineConfig({
