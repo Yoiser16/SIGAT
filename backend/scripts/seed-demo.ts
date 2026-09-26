@@ -71,29 +71,32 @@ try {
   });
 
   let historia = { ejecutados: 0, vencidos: 0 };
-  await prisma.$transaction(async (tx) => {
-    await tx.activo.createMany({ data: activos });
-    historia = await crearHistoriaMantenimientos(
-      tx,
-      activos,
-      new Map(categorias.map((c) => [c.id, c.frecuenciaMantenimientoDias])),
-    );
-    await programarPreventivosFaltantes(tx);
-    for (const [categoriaId, ultimo] of consecutivos) {
-      await tx.categoria.update({
-        where: { id: categoriaId },
-        data: { ultimoConsecutivo: ultimo },
+  await prisma.$transaction(
+    async (tx) => {
+      await tx.activo.createMany({ data: activos });
+      historia = await crearHistoriaMantenimientos(
+        tx,
+        activos,
+        new Map(categorias.map((c) => [c.id, c.frecuenciaMantenimientoDias])),
+      );
+      await programarPreventivosFaltantes(tx);
+      for (const [categoriaId, ultimo] of consecutivos) {
+        await tx.categoria.update({
+          where: { id: categoriaId },
+          data: { ultimoConsecutivo: ultimo },
+        });
+      }
+      await registrarEvento(tx, {
+        accion: 'CREAR',
+        entidad: 'SemillaDemo',
+        nuevos: {
+          activos: activos.length,
+          nota: 'Carga directa para demostración (npm run seed:demo)',
+        },
       });
-    }
-    await registrarEvento(tx, {
-      accion: 'CREAR',
-      entidad: 'SemillaDemo',
-      nuevos: {
-        activos: activos.length,
-        nota: 'Carga directa para demostración (npm run seed:demo)',
-      },
-    });
-  });
+    },
+    { timeout: 120_000 },
+  ); // 436 activos con su historia: más de los 5 s por defecto en un equipo lento
 
   console.log(`✔ ${activos.length} activos de demostración cargados.`);
   console.log(
