@@ -35,7 +35,8 @@ Sistema Integral de Gestión de Activos Tecnológicos con identificación QR (Di
 - Pruebas: Vitest + Supertest (backend, base `sigat_test`), Vitest + Testing Library + happy-dom (frontend), Playwright (E2E, puertos propios 3100/5174 contra `sigat_test`).
 - En uso desde el Sprint 2: qrcode (nivel Q), pdfkit, html5-qrcode (carga diferida), vite-plugin-pwa.
 - En uso desde el Sprint 3: signature_pad (firma en pantalla). Actas en `storage/actas/`, firmas en `storage/firmas/`.
-- Pendiente por sprint: nodemailer + Mailpit, node-cron (`America/Bogota`) en el Sprint 4; recharts en el Sprint 5.
+- En uso desde el Sprint 4: nodemailer (SMTP en `.env`, Mailpit por defecto; si falla, `.eml` en `storage/correos/`) y node-cron (07:00 `America/Bogota`, `ALERTAS_DIARIAS=false` lo desactiva). Pruebas con `SMTP_DESACTIVADO=true`. Fotos de arrendamiento en `storage/arrendamiento/`.
+- Pendiente: recharts en el Sprint 5.
 - Parámetros de configuración en la tabla `Parametro` (`src/shared/parametros.ts`); se consultan o cambian con `npm run parametro -- CLAVE valor`.
 - Rendimiento (RNF-03): la hoja de vida se precarga al leer el código (`useAbrirHojaDeVida`) y las pantallas se cargan de forma diferida (`React.lazy`). La prueba E2E-07 mide con el reloj de la página y el perfil «Fast 4G».
 
@@ -62,7 +63,8 @@ storage/ (ignorado en git: importaciones, luego actas y firmas)
 - **Toda creación o modificación va en `prisma.$transaction` junto con `registrarEvento()`** (bitácora, RF-13), guardando valores anteriores y nuevos con `diferencias()`. La bitácora es de solo inserción: la extensión de Prisma lo impide en la aplicación y un trigger lo impide en la base.
 - En zod: los `.default()` van **solo** en los esquemas de creación. En zod 4, `.partial()` aplica los valores por defecto y un PATCH sobrescribiría campos.
 - Código del activo `ALT-{PREFIJO}-{0000}`: se reserva con `reservarCodigos()` (UPDATE atómico del consecutivo). Es inmutable. La serie se guarda normalizada (mayúsculas, sin espacios ni signos) y es única.
-- Sede, responsable y estado del activo **no** se editan por PATCH: cambian mediante movimientos (Sprint 3).
+- Sede, responsable y estado del activo **no** se editan por PATCH: cambian mediante movimientos (Sprint 3), mantenimientos o la devolución al proveedor (Sprint 4). El contrato se asocia con la recepción documentada.
+- Mantenimientos: todo activo vigente con frecuencia tiene un preventivo PROGRAMADO (`programarPreventivosFaltantes()`, idempotente). «A tiempo» se calcula al consultar.
 - Fechas sin hora: `@db.Date`, entrada `AAAA-MM-DD`.
 - Formato de código: Prettier (`npm run format`) y ESLint (`npm run lint`), sin errores.
 
@@ -84,5 +86,7 @@ cd backend ; npx prisma migrate dev --name <nombre>   # nueva migración
 
 - Sprint 1 (HU-01 a HU-09): terminado y **aprobado** por el usuario el 2026-09-25.
 - Sprint 2 (HU-10 a HU-17): terminado y **aprobado** por el usuario el 2026-09-25.
-- Sprint 3 (HU-18 a HU-25: asignaciones, actas firmadas en PDF, devoluciones, traslados y bajas): terminado el 2026-09-25 y **pendiente de aprobación del usuario**.
-- Luego: Sprint 4 (HU-26 a HU-32) y Sprint 5 (HU-33 a HU-39). Total: 5 sprints, 39 HU.
+- Sprint 3 (HU-18 a HU-25): terminado y **aprobado** por el usuario el 2026-09-25.
+- Sprint 4 (HU-26 a HU-32: mantenimientos, alertas por correo y notificaciones, proveedores y contratos de arrendamiento): terminado el 2026-09-25 y **pendiente de aprobación del usuario**.
+- Luego: Sprint 5 (HU-33 a HU-39). Total: 5 sprints, 39 HU.
+- Próximos IDs de prueba: CP-112 y E2E-16.

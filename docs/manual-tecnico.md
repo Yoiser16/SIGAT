@@ -137,6 +137,19 @@ erDiagram
 | Bajas (HU-25) | `POST /bajas` (bajas:solicitar) → `POST /bajas/{id}/aprobar` o `/rechazar` (bajas:autorizar). Al aprobar: DADO_DE_BAJA (evento ELIMINAR_LOGICO). Si el activo está asignado se exige la devolución, salvo en pérdida o hurto (devolución automática sin acta). |
 | Historial (HU-24) | `GET /movimientos` con filtros por activo, colaborador (como origen o destino), sede, tipo y fechas. La hoja de vida incluye los movimientos y las bajas del activo. |
 
+## 6.1 Mantenimientos, alertas y arrendamiento (Sprint 4)
+
+| Tema | Implementación |
+|---|---|
+| Modelo | `Mantenimiento` (tipo PREVENTIVO/CORRECTIVO, estado PROGRAMADO/EJECUTADO/CANCELADO), `RecepcionArrendado`, `DevolucionProveedor` (fecha, estado físico, accesorios, observaciones, fotos) y `Notificacion`. Migración `sprint4_mantenimientos_arrendamiento_alertas`. |
+| Programación (HU-26) | `programarPreventivosFaltantes()` crea un preventivo para cada activo vigente de una categoría con frecuencia que no tenga uno programado: desde la última ejecución o, si no hay, desde la fecha de registro. Es idempotente; se llama al crear e importar activos, al iniciar el servidor y en la revisión diaria. Al ejecutar un preventivo se crea el siguiente en la misma transacción. |
+| Ejecución (HU-27) | `POST /mantenimientos/{id}/ejecutar`: fecha (no futura), diagnóstico, actividades, costo; guarda el técnico. Si el activo estaba EN_MANTENIMIENTO vuelve a ASIGNADO (con responsable) o DISPONIBLE. Correctivo: `POST /mantenimientos` con `enviarAMantenimiento`. |
+| Cumplimiento (HU-28) | «A tiempo» = `fechaEjecucion ≤ fechaProgramada + TOLERANCIA_MANTENIMIENTO_DIAS`, calculado al consultar. `GET /mantenimientos?vista=proximos|vencidos|ejecutados|todos` devuelve la página y un resumen. «Hoy» se calcula en America/Bogota. |
+| Alertas (HU-29) | `alertas.servicio.ts`: `node-cron` con `0 7 * * *` y `timezone: 'America/Bogota'` (se desactiva con `ALERTAS_DIARIAS=false`). Un correo HTML y texto con nodemailer; si el SMTP falla, se guarda un .eml en `storage/correos/`. Crea una `Notificacion` por usuario destinatario y un evento `RevisionAlertas`. `POST /alertas/ejecutar` exige `parametros:editar` (ADMIN). |
+| Correo (`.env`) | `SMTP_HOST` (localhost), `SMTP_PUERTO` (1025; 465 usa TLS), `SMTP_USUARIO`, `SMTP_CONTRASENA`, `SMTP_REMITENTE`, `SMTP_DESACTIVADO`. |
+| Arrendamiento (HU-30 a HU-32) | Rutas `/proveedores` y `/contratos` (`contratos:gestionar` para escribir). La recepción asocia el activo arrendado al contrato. La devolución exige DISPONIBLE, deja DEVUELTO_PROVEEDOR y cancela los preventivos pendientes. Fotos con multer (3 × 5 MB, JPG/PNG/WebP) en `storage/arrendamiento/`, servidas por `GET /contratos/fotos/{tipo}/{id}/{indice}`. |
+| OpenAPI | Endpoints del sprint en `shared/openapi-sprint4.ts` (versión 0.4.0). |
+
 ## 7. Seguridad (RNF-01)
 
 | Control | Implementación |

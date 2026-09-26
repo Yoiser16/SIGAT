@@ -8,10 +8,10 @@ Bitácora del avance por sprint, con métricas reales para el informe de la Prá
 |---|---:|---:|---|---|
 | 1. Base del sistema, roles, registro de activos y migración | 9 | 9 | 25/09/2026 | Terminado y aprobado |
 | 2. Etiquetas QR, escaneo, hoja de vida y verificación | 8 | 8 | 25/09/2026 | Terminado y aprobado |
-| 3. Asignaciones, traslados, actas y bajas | 8 | 8 | 25/09/2026 | Terminado, pendiente de aprobación |
-| 4. Mantenimientos, alertas y arrendamientos | 7 | — | — | Pendiente |
+| 3. Asignaciones, traslados, actas y bajas | 8 | 8 | 25/09/2026 | Terminado y aprobado |
+| 4. Mantenimientos, alertas y arrendamientos | 7 | 7 | 25/09/2026 | Terminado, pendiente de aprobación |
 | 5. Indicadores, reportes, bitácora y configuración | 7 | — | — | Pendiente |
-| **Total** | **39** | **25** | | |
+| **Total** | **39** | **32** | | |
 
 ---
 
@@ -301,3 +301,69 @@ No se encontraron fallas en la aplicación durante el sprint: los 14 casos del b
 | `colaborador-historial.png` | Activos a cargo e historial de un colaborador |
 | `traslados-por-recibir.png` | Traslados pendientes de recepción |
 | `bajas-pendientes.png` | Solicitudes de baja pendientes (vista del coordinador) |
+
+---
+
+## Sprint 4 — Mantenimientos, alertas y arrendamientos
+
+**Fecha:** 25/09/2026 (inicio y cierre). **Mismo entorno** de los sprints anteriores. Dependencias nuevas: `nodemailer` 10 y `node-cron` 4 (backend). Migración `sprint4_mantenimientos_arrendamiento_alertas` (aditiva: no borra datos de la base `sigat`).
+
+### Historias de usuario
+
+| HU | RF | Descripción | Estado | Evidencia (código) | Casos de prueba |
+|---|---|---|---|---|---|
+| HU-26 | RF-08 | Programación automática de preventivos según la frecuencia de la categoría | Terminada | `modules/mantenimientos/mantenimientos.servicio.ts` (`programarPreventivosFaltantes`, `ejecutarMantenimiento`); se llama al crear o importar activos, al iniciar el servidor y en la revisión diaria | CP-101, CP-102, E2E-13 |
+| HU-27 | RF-08 | Registrar la ejecución de un preventivo o correctivo con diagnóstico, actividades y costo | Terminada | `POST /mantenimientos`, `POST /mantenimientos/{id}/ejecutar`, `components/FormulariosMantenimiento.tsx`, botones en `AccionesActivo.tsx` | CP-102, CP-103, CP-104, E2E-13 |
+| HU-28 | RF-08 | Ver mantenimientos próximos, vencidos y ejecutados | Terminada | `GET /mantenimientos?vista=…`, `pages/admin/Mantenimientos.tsx`, `lib/mantenimientos.ts`, sección en la hoja de vida | CP-105, CP-111, E2E-13 |
+| HU-29 | RF-09 | Correo diario con mantenimientos, garantías, contratos y traslados, y notificaciones | Terminada | `mantenimientos/alertas.servicio.ts` (node-cron 07:00 America/Bogota), `correo.ts` (nodemailer; respaldo .eml), `alertas.rutas.ts`, `components/Notificaciones.tsx` | CP-106, CP-107, E2E-14 |
+| HU-30 | RF-10 | Administrar proveedores | Terminada | `modules/contratos/proveedores.rutas.ts`, `pages/admin/Proveedores.tsx` | CP-108, E2E-15 |
+| HU-31 | RF-10 | Contratos de arrendamiento y recepción documentada de cada equipo | Terminada | `modules/contratos/contratos.rutas.ts`, `pages/admin/Contratos.tsx`, `ContratoDetalle.tsx` | CP-109, E2E-15 |
+| HU-32 | RF-10 | Devolución de equipos arrendados al proveedor con su estado documentado | Terminada | `POST /contratos/{id}/devoluciones` (DISPONIBLE → DEVUELTO_PROVEEDOR) | CP-110, E2E-15 |
+
+**Planeadas: 7 · Terminadas: 7.** Acumulado: 32 de 39 HU.
+
+### Pruebas
+
+| Métrica | Valor |
+|---|---:|
+| Casos nuevos diseñados | 14 (10 backend, 1 frontend, 3 extremo a extremo) |
+| Aprobados en la 1.ª ejecución | 13 (92,9 %) |
+| Fallidos en la 1.ª ejecución | 1 (7,1 %): CP-106 |
+| Casos acumulados al cierre (sprints 1 a 4) | 126: backend 98, frontend 13, E2E 15/15 aprobados |
+
+### Fallas encontradas y cómo se corrigieron
+
+| # | Dónde se detectó | Tipo | Falla | Corrección |
+|---|---|---|---|---|
+| 1 | CP-106 | Prueba | La prueba buscaba el texto «Subject: SIGAT» en el correo guardado, pero el asunto lleva el carácter «·» y nodemailer lo codifica en UTF-8 (`=?UTF-8?Q?…?=`). El correo era correcto | La prueba verifica que exista el encabezado `Subject` y el contenido HTML, y busca el número del contrato después de quitar los cortes de línea del formato *quoted-printable* |
+| 2 | Al documentar la API | Herramienta | Un script generado con *heredoc* en bash no se pudo ejecutar (bash interpretó parte del texto) | Los endpoints del sprint se documentaron en un archivo aparte, `shared/openapi-sprint4.ts`, que se integra al documento OpenAPI |
+| 3 | Regresión, E2E-08 (Sprint 2) | **Aplicación** | En la verificación desde el celular, la tarjeta del resultado no aparecía. La traza mostró que el servidor respondía en 32 ms, pero la página quedaba **congelada unos 18 s** (sin ningún fotograma) al iniciar el sonido y la vibración de confirmación, antes de dibujar el resultado. Solo ocurría con el equipo cargado y después de toda la batería de pruebas; aislada, la prueba pasaba | `avisar()` (`lib/dispositivo.ts`) ahora emite el sonido **después de pintar** el resultado. La persona ve la tarjeta de inmediato aunque el audio tarde en iniciar, lo que también beneficia a celulares lentos |
+| 4 | Regresión, E2E-01 (Sprint 1) | Prueba / infraestructura | El análisis del archivo heredado tardó más de los 15 s que esperaba la prueba (6,5 s de servidor, más el dibujo de 54 listas de responsables con 280 colaboradores), con Windows Defender y poca memoria libre | Esa espera se amplió a 45 s (el paso siguiente de la misma prueba ya tenía 60 s). La pantalla no cambió en este sprint |
+| 5 | Ejecuciones E2E completas | Infraestructura | Dos corridas no arrancaron: el servidor de pruebas no respondió en 120 s. Otra se interrumpió al reiniciarse la sesión de trabajo | El límite de arranque de los servidores de prueba pasó a 300 s. Se verificó que no quedaran procesos `node` huérfanos |
+
+Los flujos E2E nuevos de mantenimiento, alertas y arrendamiento pasaron a la primera. La regresión encontró un defecto real de la aplicación, de un sprint anterior, que solo aparece con el equipo cargado (falla 3). Se corrigió. La batería completa final: **15 de 15 E2E aprobadas** (9,0 min).
+
+### Dificultades técnicas y decisiones tomadas
+
+1. **Primer preventivo desde la fecha de registro en SIGAT** (§5.5 dice «fecha de compra/registro»). Con la fecha de compra, casi todo el inventario heredado (equipos de 2019 a 2025) aparecería vencido el primer día y las alertas perderían utilidad. Los siguientes se calculan desde la ejecución del anterior.
+2. **Siempre hay un preventivo programado por activo vigente.** `programarPreventivosFaltantes()` es idempotente: corre al registrar o importar activos, al iniciar el servidor (así la base `sigat` que ya tenía los 436 activos importados recibió sus preventivos sin reiniciarla) y en la revisión diaria. Al devolver un equipo al proveedor se cancelan sus preventivos pendientes.
+3. **«A tiempo»** se calcula al consultar (`fechaEjecucion ≤ fechaProgramada + TOLERANCIA_MANTENIMIENTO_DIAS`), no se guarda: si el administrador cambia la tolerancia, el indicador se recalcula. Solo aplica a preventivos.
+4. **Correctivos:** al reportar una falla se puede enviar el equipo a mantenimiento (queda EN_MANTENIMIENTO). Al registrar la ejecución vuelve a ASIGNADO si tiene responsable o a DISPONIBLE si no (§5.2). No se permite un segundo preventivo programado por activo ni ejecutar dos veces el mismo mantenimiento (409).
+5. **Correo:** SMTP configurable en `.env` (por defecto Mailpit en `localhost:1025`, sin Docker). Si el servidor de correo no responde, el correo **no se pierde**: se guarda como `storage/correos/*.eml` y la pantalla lo informa. Las pruebas usan `SMTP_DESACTIVADO=true` para no depender de un servidor.
+6. **Revisión manual solo para ADMIN** con el permiso `parametros:editar` de la Tabla 7 (configuración del sistema), sin inventar un permiso nuevo. Cada revisión queda en la bitácora (`RevisionAlertas`, origen «manual» o «tarea programada 07:00»).
+7. **Notificaciones** para los usuarios cuyos correos están en `DESTINATARIOS_ALERTAS`. Marcar una notificación como leída no se registra en la bitácora: es un estado personal de la interfaz, no un dato del negocio.
+8. **Asociación de equipos a contratos:** desde el Sprint 1 el contrato no se edita en el activo. En el Sprint 4 la **recepción documentada** asocia el equipo arrendado a su contrato; solo se aceptan equipos marcados como arrendados.
+9. **Devolución al proveedor** exige el equipo DISPONIBLE (§5.2): si está asignado, primero se registra la devolución del colaborador con su acta. Queda DEVUELTO_PROVEEDOR (evento ELIMINAR_LOGICO) y conserva su historia.
+10. **Fotos** de recepción y devolución (opcionales, hasta 3 de 5 MB, JPG/PNG/WebP) en `storage/arrendamiento/`, servidas solo con sesión.
+11. **Parámetros nuevos** (tabla `Parametro`): `TOLERANCIA_MANTENIMIENTO_DIAS` (3), `ALERTA_MANTENIMIENTO_DIAS` (7), `ALERTA_GARANTIA_DIAS` (30), `ALERTA_CONTRATO_DIAS` (30), `ALERTA_TRANSITO_DIAS` (3) y `DESTINATARIOS_ALERTAS`. Se cambian con `npm run parametro`; la pantalla de parámetros es la HU-39 (Sprint 5).
+12. **`seed:demo`** ahora agrega historia de mantenimientos determinista: preventivos ejecutados (alrededor de la mitad fuera de tiempo, como en el diagnóstico), algunos vencidos para ver las alertas y unos pocos correctivos.
+
+### Capturas generadas (docs/capturas/)
+
+| Archivo | Contenido |
+|---|---|
+| `mantenimiento-registrar.png` | Registro de la ejecución de un correctivo desde la hoja de vida |
+| `mantenimientos.png` | Pantalla de mantenimientos con indicadores y vistas |
+| `alertas-revision.png` | Resultado de «Ejecutar revisión de alertas ahora» |
+| `notificaciones.png` | Campana de notificaciones del coordinador |
+| `contrato-detalle.png` | Contrato con sus equipos, recepción documentada y acciones |

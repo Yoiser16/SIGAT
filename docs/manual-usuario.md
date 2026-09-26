@@ -213,3 +213,30 @@ Los traslados que llevan más de 3 días en tránsito se resaltan en rojo.
 3. La devolución de un equipo **arrendado** a su proveedor no es una baja: se registra en el contrato de arrendamiento.
 
 ![Bajas pendientes](capturas/bajas-pendientes.png)
+
+## 13. Mantenimientos (Administrador, Coordinador, Técnico)
+
+- **Preventivos automáticos:** cada activo tiene su próximo preventivo programado según la frecuencia de su categoría (por ejemplo, impresoras cada 90 días). No hay que crearlos a mano.
+- **Registrar la ejecución:** en la hoja de vida, **Registrar mantenimiento** (o, en **Inventario → Mantenimientos**, **Registrar ejecución**) → fecha, diagnóstico, actividades y costo (opcional) → **Registrar ejecución**. Si era un preventivo, SIGAT programa el siguiente.
+- **Reportar una falla (correctivo):** en la hoja de vida, **Reportar falla** → describa la falla. Si marca «El equipo sale para reparación», el activo queda **En mantenimiento** hasta que se registre la ejecución; luego vuelve a su estado (asignado o disponible).
+- **Pantalla Mantenimientos:** pestañas **Vencidos**, **Próximos**, **Ejecutados** y **Todos**, con filtros por tipo, sede y código. Arriba se ven los vencidos, los que vencen en los próximos 7 días y el porcentaje de **preventivos a tiempo** (ejecutados a más tardar 3 días después de la fecha programada).
+- El rol Consulta ve la pantalla, pero no registra.
+
+![Mantenimientos](capturas/mantenimientos.png)
+
+## 14. Alertas y notificaciones
+
+- Todos los días a las **7:00 a. m.** SIGAT envía **un correo resumen** al coordinador y a los técnicos con: preventivos vencidos y por vencer (7 días), garantías por vencer (30 días), contratos de arrendamiento por vencer (30 días) y traslados con más de 3 días en tránsito.
+- Los mismos destinatarios reciben una **notificación** en la campana de la barra superior (también en el celular). Al tocarla se abre la pantalla de mantenimientos; **Marcar todas como leídas** limpia el contador.
+- **Administrador:** en **Mantenimientos**, el botón **Ejecutar revisión de alertas ahora** hace la revisión en el momento (útil en una demostración). Si el servidor de correo no responde, el correo queda guardado en `storage/correos/` y la pantalla lo indica.
+
+![Notificaciones](capturas/notificaciones.png)
+
+## 15. Contratos de arrendamiento y proveedores (Coordinador y Administrador; los demás consultan)
+
+1. **Proveedores:** **Inventario → Contratos y proveedores → Proveedores** → **Nuevo proveedor** (NIT con dígito de verificación, razón social, contacto, correo y teléfono).
+2. **Contratos:** **Nuevo contrato** → número, proveedor, fechas, canon mensual y condiciones de devolución. La lista muestra cuáles vencen pronto.
+3. **Recepción de un equipo arrendado:** abra el contrato → **Registrar recepción de un equipo** → código del activo (debe estar registrado como *arrendado*) → estado físico, accesorios, observaciones y hasta 3 fotos. El equipo queda asociado al contrato.
+4. **Devolución al proveedor:** en el contrato, **Devolver al proveedor** en la fila del equipo (solo si está *disponible*; si está asignado, primero registre la devolución del colaborador) → estado y accesorios → **Registrar devolución**. El equipo queda **Devuelto al proveedor**: sale de los listados, pero conserva su historia.
+
+![Contrato](capturas/contrato-detalle.png)

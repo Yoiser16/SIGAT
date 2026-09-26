@@ -227,3 +227,51 @@ Casos por HU: HU-18: 6 · HU-19: 4 · HU-20: 4 · HU-21: 1 · HU-22: 3 · HU-23:
 | E2E-10 | HU-18, HU-19, HU-20, HU-24 | Asignar, firmar con el mouse y descargar el PDF | Colaborador nuevo; portátil nuevo | Nombre y documento prellenados; «Confirmar» deshabilitado sin firma; acta ACT-…; PDF válido; hoja de vida «Asignado» con el acta; historial del colaborador | Aprobado | — | Aprobado |
 | E2E-11 | HU-22, HU-23, HU-19 | Trasladar y recibir en el celular | Itagüí → Rionegro; técnico 2 en Pixel 7 | Activo en tránsito; «Traslados por recibir» en el inicio de campo; recepción; firma con el dedo; activo disponible en Rionegro | **Fallido**: la firma no se registraba y «Confirmar» seguía deshabilitado | Defecto **de la prueba**. Primera hipótesis (incorrecta): en un celular emulado los eventos de mouse no dibujan; se cambió a eventos táctiles reales, y siguió fallando. Causa real, vista en la captura: el recuadro de firma quedaba **fuera de la pantalla** (el formulario del celular es más alto que la vista) y la prueba tocaba coordenadas no visibles. Ahora desplaza el recuadro a la vista antes de firmar, como haría la persona. Dos reintentos no llegaron a ejecutarse por causas ajenas (servidor de pruebas lento y PostgreSQL sin responder un momento) | Aprobado |
 | E2E-12 | HU-25 | Solicitar y aprobar una baja | Impresora de Bello | El técnico solicita y no ve «Aprobar»; el coordinador aprueba; el activo queda dado de baja y sale del listado | Aprobado | — | Aprobado |
+
+---
+
+## Sprint 4 — Mantenimientos, alertas y arrendamientos
+
+Ejecución: 25/09/2026. Mismo entorno de los sprints anteriores.
+
+### Resumen
+
+| Conjunto | Casos nuevos | Aprobados en 1.ª ejecución | Fallidos en 1.ª ejecución | Aprobados al cierre |
+|---|---:|---:|---:|---:|
+| Backend (Vitest + Supertest) | 10 | 9 | 1 | 10 |
+| Frontend (Vitest) | 1 | 1 | 0 | 1 |
+| Extremo a extremo (Playwright) | 3 | 3 | 0 | 3 |
+| **Total del Sprint 4** | **14** | **13 (92,9 %)** | **1 (7,1 %)** | **14 (100 %)** |
+
+**Regresión:** en las ejecuciones completas fallaron dos casos de sprints anteriores. **E2E-08** falló por un defecto de la aplicación que solo aparece con el equipo cargado: la página del celular se congelaba ~18 s al iniciar el sonido de confirmación, antes de mostrar el resultado. Se corrigió en `lib/dispositivo.ts`. **E2E-01** superó la espera de 15 s del análisis del archivo heredado; se amplió a 45 s. En la ejecución final pasaron los 112 casos anteriores. Total acumulado al cierre: **126 casos** (backend 98/98, frontend 13/13, E2E 15/15).
+
+Casos por HU: HU-26: 3 · HU-27: 4 · HU-28: 3 · HU-29: 3 · HU-30: 2 · HU-31: 2 · HU-32: 2. Un caso puede cubrir varias HU.
+
+### Backend
+
+| ID | HU | Descripción | Datos | Resultado esperado | Resultado 1.ª ejecución | Corrección aplicada | Resultado final |
+|---|---|---|---|---|---|---|---|
+| CP-101 | HU-26 | Primer preventivo automático | Impresora nueva (IMP, cada 90 días) | Preventivo PROGRAMADO, generado automáticamente, para la fecha de registro + 90 días | Aprobado | — | Aprobado |
+| CP-102 | HU-27, HU-26 | Ejecución de un preventivo | Diagnóstico, actividades y costo 45.000 | EJECUTADO con técnico y costo; «a tiempo»; siguiente preventivo en ejecución + 90 días; bitácora; la hoja de vida muestra primero el programado | Aprobado | — | Aprobado |
+| CP-103 | HU-27 | Correctivo con el equipo asignado | Computador asignado con acta; falla «No enciende» | EN_MANTENIMIENTO al reportar; al ejecutar vuelve a ASIGNADO con el mismo responsable; «a tiempo» no aplica; no programa otro | Aprobado | — | Aprobado |
+| CP-104 | HU-27 | Validaciones y permisos | Fecha futura; campos vacíos; rol CONSULTA; segundo preventivo; ejecución repetida | 400; 400; 403; 409 PREVENTIVO_PROGRAMADO; 409 «ya fue ejecutado» | Aprobado | — | Aprobado |
+| CP-105 | HU-28 | Vistas y cumplimiento con tolerancia | 3 impresoras con 3, 4 y 10 días de atraso | 3 días → a tiempo; 4 → fuera de tiempo; la de 10 aparece en vencidos; próximos filtra por código; resumen con tolerancia 3 y porcentaje | Aprobado | — | Aprobado |
+| CP-106 | HU-29 | Revisión de alertas y correo resumen | Garantía que vence en 10 días; preventivo vencido; contrato que vence en 20 días | Los tres aparecen en sus secciones; correo a los 3 destinatarios guardado como .eml (sin SMTP); 3 notificaciones; bitácora «manual» | **Fallido**: la prueba no encontró «Subject: SIGAT» en el archivo | Defecto **de la prueba**: el asunto lleva «·» y se codifica en UTF-8. Se verifica el encabezado y el HTML, y se busca el contrato sin los cortes *quoted-printable* | Aprobado |
+| CP-107 | HU-29 | Permisos y notificaciones propias | Coordinador, técnico y consulta intentan ejecutar; técnico marca una ajena | 403 × 3; 404 para la ajena; el coordinador marca una y luego todas; quedan 0 sin leer | Aprobado | — | Aprobado |
+| CP-108 | HU-30 | Proveedores | NIT sin dígito de verificación; NIT repetido; técnico crea; edición del teléfono | 400 con mensaje; 409 «NIT»; 403; solo cambia el teléfono y la bitácora guarda solo ese campo; correo en minúsculas | Aprobado | — | Aprobado |
+| CP-109 | HU-31 | Contrato y recepción con foto | Contrato 2026–2027; tableta arrendada; foto PNG; activo propio | Fin anterior al inicio → 400; recepción 201 con 1 foto; el activo queda asociado; repetir → 409; propio → 409 NO_ARRENDADO; detalle con resumen 1/1/0; foto descargable | Aprobado | — | Aprobado |
+| CP-110 | HU-32 | Devolución al proveedor | Tableta asignada; otra disponible | Asignada → 409 «devolución del colaborador»; disponible → DEVUELTO_PROVEEDOR, preventivos cancelados, hoja de vida con recepción y devolución; repetir → 409; listado con conteos 2/2/1 | Aprobado | — | Aprobado |
+
+### Frontend
+
+| ID | HU | Descripción | Datos | Resultado esperado | Resultado 1.ª ejecución | Corrección aplicada | Resultado final |
+|---|---|---|---|---|---|---|---|
+| CP-111 | HU-28 | Situación de los mantenimientos | Fechas alrededor del 25/09/2026 | Vencido, por vencer (0 a 7 días), programado; textos «venció hace 5 días», «mañana»; «hoy» en hora de Colombia | Aprobado | — | Aprobado |
+
+### Extremo a extremo (Playwright)
+
+| ID | HU | Descripción | Datos | Resultado esperado | Resultado 1.ª ejecución | Corrección aplicada | Resultado final |
+|---|---|---|---|---|---|---|---|
+| E2E-13 | HU-26, HU-27, HU-28 | Reportar falla y registrar la reparación | Portátil nuevo; técnico 1 | Preventivo programado visible; «Reportar falla» → en mantenimiento; «Registrar mantenimiento» con costo → vuelve a su estado; aparece en «Ejecutados»; indicador «Preventivos a tiempo» | Aprobado | — | Aprobado |
+| E2E-14 | HU-29 | Revisión de alertas y notificaciones | Portátil con garantía por vencer | El administrador ejecuta la revisión; aviso con garantías y archivo .eml; el coordinador ve la campana con notificaciones sin leer, las marca como leídas y no ve el botón de revisión | Aprobado | — | Aprobado |
+| E2E-15 | HU-30, HU-31, HU-32 | Proveedor, recepción y devolución | Proveedor nuevo; tableta arrendada; contrato CA-2024-001 | Proveedor en la lista; recepción con foto en el contrato; devolución → «Devuelto al proveedor»; hoja de vida con la sección de arrendamiento y la foto | Aprobado | — | Aprobado |

@@ -3,7 +3,7 @@
 Gestión del ciclo de vida de los activos tecnológicos de **Distribuciones Altovalle S.A.S.** (empresa ficticia con fines académicos) con identificación por etiqueta QR.
 Proyecto de Práctica Empresarial — Ingeniería de Sistemas, Uniremington. Autor: Yoiser Stiven Agualimpia Dávila.
 
-> **Estado:** Sprints 1 a 3 terminados (25 de 39 historias de usuario): base del sistema, roles, activos y migración; etiquetas QR, escaneo, hoja de vida, PWA y verificación de inventario; asignaciones, devoluciones y traslados con actas firmadas en pantalla, y bajas. Mantenimientos, alertas, contratos, indicadores y reportes llegan en los sprints 4 y 5.
+> **Estado:** Sprints 1 a 4 terminados (32 de 39 historias de usuario): base del sistema, roles, activos y migración; etiquetas QR, escaneo, hoja de vida, PWA y verificación de inventario; asignaciones, devoluciones y traslados con actas firmadas en pantalla, y bajas; mantenimientos, alertas por correo y contratos de arrendamiento. Indicadores, reportes, bitácora y configuración llegan en el Sprint 5.
 
 Todos los comandos de este documento son para **PowerShell en Windows** (terminal integrada de VS Code). **No se usa Docker.**
 
@@ -182,11 +182,39 @@ npm run parametro                                               # ver los parám
 npm run parametro -- URL_PUBLICA https://palabras-al-azar.trycloudflare.com
 ```
 
-## 8. Copia de seguridad y restauración
+## 8. Correo de alertas (Mailpit o Gmail)
+
+Todos los días a las 7:00 a. m. (hora de Colombia) SIGAT envía un correo resumen de alertas. El administrador también puede enviarlo en cualquier momento desde **Mantenimientos → Ejecutar revisión de alertas ahora**. Si no hay un servidor de correo, el mensaje **no se pierde**: queda guardado como archivo `.eml` en `storage\correos\` (se abre con doble clic en Outlook o en Correo de Windows).
+
+### Opción recomendada para probar: Mailpit (bandeja de correo local, sin Docker)
+
+1. Descargue `mailpit-windows-amd64.zip` de <https://github.com/axllent/mailpit/releases/latest> y descomprímalo, por ejemplo, en `C:\mailpit`.
+2. En una terminal aparte:
+   ```powershell
+   C:\mailpit\mailpit.exe
+   ```
+   Si Windows pregunta por el firewall, basta con permitir las redes privadas.
+3. Con `npm run dev` corriendo, ejecute la revisión de alertas y abra <http://localhost:8025>: ahí aparece el correo. SIGAT ya viene configurado para Mailpit (`localhost:1025`); no hay que cambiar nada.
+
+### Opción real: Gmail
+
+Requiere una cuenta con verificación en dos pasos y una **contraseña de aplicación** (<https://myaccount.google.com/apppasswords>). Agregue a `backend\.env` y reinicie `npm run dev`:
+
+```
+SMTP_HOST="smtp.gmail.com"
+SMTP_PUERTO=465
+SMTP_USUARIO="su.cuenta@gmail.com"
+SMTP_CONTRASENA="la contraseña de aplicación de 16 letras"
+SMTP_REMITENTE="SIGAT Altovalle <su.cuenta@gmail.com>"
+```
+
+Los destinatarios se cambian con `npm run parametro -- DESTINATARIOS_ALERTAS "correo1@dominio.co, correo2@dominio.co"`. Los días de anticipación son los parámetros `ALERTA_MANTENIMIENTO_DIAS`, `ALERTA_GARANTIA_DIAS`, `ALERTA_CONTRATO_DIAS` y `ALERTA_TRANSITO_DIAS`.
+
+## 9. Copia de seguridad y restauración
 
 *Se implementa y documenta en un sprint posterior (RNF-04):* script de Node que ejecuta `pg_dump` y copia `storage/`, programado con el Programador de tareas de Windows.
 
-## 9. Estructura del repositorio
+## 10. Estructura del repositorio
 
 ```
 backend/    API REST (Express + Prisma). Ver docs/manual-tecnico.md
@@ -196,7 +224,7 @@ docs/       Manuales, casos de prueba, registro de desarrollo y capturas
 storage/    Archivos generados por el sistema (no se versiona)
 ```
 
-## 10. Documentación
+## 11. Documentación
 
 - `docs/manual-usuario.md`: uso por rol.
 - `docs/manual-tecnico.md`: arquitectura, modelo de datos, seguridad y decisiones.
