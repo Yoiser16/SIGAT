@@ -4,7 +4,9 @@ import { MATRIZ_PERMISOS } from '../../shared/permisos.js';
 import { prisma } from '../../shared/prisma.js';
 import { requierePermiso, requiereSesion } from '../../shared/sesion.js';
 import { uuid, z } from '../../shared/validar.js';
-import { contexto } from '../auditoria/auditoria.servicio.js';
+import { contexto, registrarEvento } from '../auditoria/auditoria.servicio.js';
+import { marcaDeTiempo, TIPOS_ARCHIVO } from '../indicadores/tabla.js';
+import { reportePdf, reporteXlsx } from './reporte.js';
 import {
   abrirSesion,
   agregarParticipantes,
@@ -75,6 +77,28 @@ rutasVerificaciones.post('/', requierePermiso('verificaciones:ejecutar'), async 
     .parse(req.body);
   const sesion = await abrirSesion(sedeId, participantesIds, ctx(req));
   res.status(201).json(await obtenerSesion(sesion.id));
+});
+
+// HU-38: reporte de la verificación en PDF o Excel (queda en la bitácora como exportación).
+rutasVerificaciones.get('/:id/reporte', requierePermiso('tablero:ver'), async (req, res) => {
+  const { formato } = z
+    .object({ formato: z.enum(['pdf', 'xlsx'], 'Use formato=pdf o formato=xlsx.') })
+    .parse(req.query);
+  const sesion = await obtenerSesion(uuid.parse(req.params.id));
+  const archivo = formato === 'pdf' ? await reportePdf(sesion) : await reporteXlsx(sesion);
+  await prisma.$transaction((tx) =>
+    registrarEvento(tx, {
+      ...contexto(req),
+      accion: 'EXPORTAR',
+      entidad: 'SesionVerificacion',
+      entidadId: sesion.id,
+      nuevos: { formato, sede: sesion.sede.nombre },
+    }),
+  );
+  res
+    .type(TIPOS_ARCHIVO[formato])
+    .attachment(`sigat-verificacion-${sesion.sede.codigo}-${marcaDeTiempo()}.${formato}`)
+    .send(archivo);
 });
 
 rutasVerificaciones.get('/:id', requierePermiso('tablero:ver'), async (req, res) => {
