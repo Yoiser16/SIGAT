@@ -4,6 +4,7 @@
  */
 
 import { etiquetasSprint4, rutasSprint4 } from './openapi-sprint4.js';
+import { etiquetasSprint5, rutasSprint5 } from './openapi-sprint5.js';
 const ref = (nombre: string) => ({ $ref: `#/components/schemas/${nombre}` });
 const json = (schema: object) => ({ 'application/json': { schema } });
 const respuesta = (descripcion: string, schema?: object) =>
@@ -34,7 +35,7 @@ export const documentoOpenApi = {
   openapi: '3.0.3',
   info: {
     title: 'SIGAT — API REST',
-    version: '0.4.0 (Sprint 4)',
+    version: '1.0.0 (Sprint 5)',
     description:
       'Sistema Integral de Gestión de Activos Tecnológicos con identificación QR — Distribuciones Altovalle S.A.S.\n\n' +
       'La sesión viaja en una cookie httpOnly (`sigat_sesion`) que se obtiene con `POST /auth/login`. ' +
@@ -53,6 +54,7 @@ export const documentoOpenApi = {
     { name: 'Movimientos', description: 'HU-18 a HU-24 (RF-05, RF-06)' },
     { name: 'Bajas', description: 'HU-25 (RF-02)' },
     ...etiquetasSprint4,
+    ...etiquetasSprint5,
   ],
   components: {
     securitySchemes: { cookieSesion: { type: 'apiKey', in: 'cookie', name: 'sigat_sesion' } },
@@ -1007,5 +1009,6 @@ export const documentoOpenApi = {
       },
     },
     ...rutasSprint4,
+    ...rutasSprint5,
   },
 };

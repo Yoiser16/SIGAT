@@ -80,16 +80,13 @@ describe('HU-30 a HU-32 Proveedores y contratos de arrendamiento', () => {
     expect(invalido.status).toBe(400);
     expect(JSON.stringify(invalido.body)).toMatch(/dígito de verificación/);
 
-    const duplicado = await api()
-      .post('/api/proveedores')
-      .set('Cookie', coordinador)
-      .send({
-        nit: proveedor.nit,
-        razonSocial: 'Otro',
-        contacto: 'Otra persona',
-        correo: 'o@o.co',
-        telefono: '3001234567',
-      });
+    const duplicado = await api().post('/api/proveedores').set('Cookie', coordinador).send({
+      nit: proveedor.nit,
+      razonSocial: 'Otro',
+      contacto: 'Otra persona',
+      correo: 'o@o.co',
+      telefono: '3001234567',
+    });
     expect(duplicado.status).toBe(409);
     expect(duplicado.body.error.mensaje).toMatch(/NIT/);
 
