@@ -1,5 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState, type FormEvent } from 'react';
+import { Link } from 'react-router';
 import { api, ErrorApi } from '../../api/cliente';
 import type { Colaborador, Pagina } from '../../api/tipos';
 import {
@@ -177,7 +178,12 @@ export default function Colaboradores() {
                   {consulta.data.datos.map((c) => (
                     <tr key={c.id}>
                       <td className="px-4 py-3">
-                        <div className="font-medium">{nombreCompleto(c)}</div>
+                        <Link
+                          to={`/admin/colaboradores/${c.id}`}
+                          className="font-medium text-acento-700 hover:underline"
+                        >
+                          {nombreCompleto(c)}
+                        </Link>
                         <div className="text-xs text-stone-500">{c.correo ?? 'Sin correo'}</div>
                       </td>
                       <td className="px-4 py-3 font-mono text-xs">{c.documento}</td>

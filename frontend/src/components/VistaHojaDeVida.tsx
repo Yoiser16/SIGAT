@@ -6,6 +6,14 @@ import type { ReactNode } from 'react';
 import type { Especificaciones, HojaDeVida, ResultadoLectura } from '../api/tipos';
 import { describirEvento } from '../lib/eventos';
 import {
+  descripcionMovimiento,
+  ESTADOS_BAJA,
+  ESTADOS_FIRMA,
+  NOMBRES_MOTIVO_BAJA,
+  NOMBRES_MOVIMIENTO,
+  urlActaPdf,
+} from '../lib/movimientos';
+import {
   formatearFecha,
   formatearFechaHora,
   formatearMoneda,
@@ -65,7 +73,7 @@ function Seccion({
 }
 
 export function VistaHojaDeVida({ hoja, movil = false }: { hoja: HojaDeVida; movil?: boolean }) {
-  const { activo: a, garantia, eventos, verificaciones } = hoja;
+  const { activo: a, garantia, eventos, verificaciones, movimientos, bajas } = hoja;
   const especificaciones = Object.entries(a.especificaciones ?? {}) as [
     keyof Especificaciones,
     string,
@@ -198,6 +206,75 @@ export function VistaHojaDeVida({ hoja, movil = false }: { hoja: HojaDeVida; mov
           )}
         </Seccion>
       </div>
+
+      <Seccion titulo="Movimientos y actas">
+        {movimientos.length ? (
+          <ul className="divide-y divide-stone-100">
+            {movimientos.map((m) => (
+              <li
+                key={m.id}
+                className="flex flex-wrap items-start justify-between gap-2 py-3 first:pt-0 last:pb-0"
+              >
+                <div className="min-w-0">
+                  <div className="text-sm font-medium">
+                    {NOMBRES_MOVIMIENTO[m.tipo]} ·{' '}
+                    <span className="font-normal">{descripcionMovimiento(m)}</span>
+                  </div>
+                  <div className="text-xs text-stone-500">
+                    {formatearFechaHora(m.fecha)} · Registró{' '}
+                    {nombreCompleto(m.registradoPor.colaborador)}
+                  </div>
+                  {m.observaciones && (
+                    <div className="text-xs text-stone-600">{m.observaciones}</div>
+                  )}
+                </div>
+                <div className="flex items-center gap-2">
+                  {m.estadoFirma !== 'NO_APLICA' && (
+                    <Insignia className={ESTADOS_FIRMA[m.estadoFirma].clase}>
+                      {ESTADOS_FIRMA[m.estadoFirma].texto}
+                    </Insignia>
+                  )}
+                  {m.acta && (
+                    <a
+                      href={urlActaPdf(m.acta.id)}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-sm font-medium text-acento-700 hover:underline"
+                    >
+                      {m.acta.numero} (PDF)
+                    </a>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-stone-500">Aún no tiene movimientos registrados.</p>
+        )}
+      </Seccion>
+
+      {bajas.length > 0 && (
+        <Seccion titulo="Solicitudes de baja">
+          <ul className="space-y-3 text-sm">
+            {bajas.map((b) => (
+              <li key={b.id}>
+                <Insignia className={ESTADOS_BAJA[b.estado].clase}>
+                  {ESTADOS_BAJA[b.estado].texto}
+                </Insignia>{' '}
+                <span className="font-medium">{NOMBRES_MOTIVO_BAJA[b.motivo]}</span>
+                <div className="text-xs text-stone-500">
+                  {formatearFechaHora(b.creadoEn)} · Solicitó{' '}
+                  {nombreCompleto(b.solicitadaPor.colaborador)}
+                </div>
+                <div className="text-xs text-stone-600">{b.justificacion}</div>
+                {b.comentarioResolucion && (
+                  <div className="text-xs text-stone-600">Resolución: {b.comentarioResolucion}</div>
+                )}
+              </li>
+            ))}
+          </ul>
+        </Seccion>
+      )}
 
       <Seccion titulo="Línea de tiempo">
         <ol className="relative space-y-4 border-l border-stone-200 pl-5">

@@ -183,6 +183,8 @@ export interface HojaDeVida {
   };
   garantia: { vigente: boolean; diasRestantes: number } | null;
   eventos: EventoHojaDeVida[];
+  movimientos: Movimiento[];
+  bajas: Omit<SolicitudBaja, 'activoId' | 'activo'>[];
   verificaciones: {
     id: string;
     fecha: string;
@@ -274,4 +276,86 @@ export interface RespuestaLectura {
   repetida: boolean;
   lectura: Lectura;
   resumen: ResumenVerificacion;
+}
+
+// ───────────── Sprint 3 ─────────────
+
+export type TipoMovimiento = 'ASIGNACION' | 'DEVOLUCION' | 'TRASLADO_SALIDA' | 'TRASLADO_RECEPCION';
+export type EstadoFirma = 'FIRMADA' | 'PENDIENTE' | 'REEMPLAZADO' | 'NO_APLICA' | 'SIN_ACTA';
+export type MotivoBaja =
+  'OBSOLESCENCIA' | 'DANO_IRREPARABLE' | 'PERDIDA' | 'HURTO' | 'DEVOLUCION_PROVEEDOR';
+export type EstadoSolicitudBaja = 'PENDIENTE' | 'APROBADA' | 'RECHAZADA';
+
+interface PersonaMovimiento {
+  id: string;
+  documento: string;
+  nombres: string;
+  apellidos: string;
+  cargo: string;
+}
+
+export interface Movimiento {
+  id: string;
+  tipo: TipoMovimiento;
+  activoId: string;
+  fecha: string;
+  trasladoId: string | null;
+  observaciones: string | null;
+  activo: {
+    id: string;
+    codigo: string;
+    marca: string;
+    modelo: string;
+    estado: EstadoActivo;
+    serie?: string | null;
+    categoria: { nombre: string };
+    sede?: { nombre: string };
+    area?: { nombre: string } | null;
+  };
+  sedeOrigen: { id: string; codigo: string; nombre: string } | null;
+  sedeDestino: { id: string; codigo: string; nombre: string } | null;
+  colaboradorOrigen: PersonaMovimiento | null;
+  colaboradorDestino: PersonaMovimiento | null;
+  registradoPor: {
+    id: string;
+    correo: string;
+    colaborador: { nombres: string; apellidos: string };
+  };
+  acta: { id: string; numero: string; fechaFirma: string; nombreFirmante: string } | null;
+  estadoFirma: EstadoFirma;
+}
+
+export interface TrasladoPendiente extends Omit<Movimiento, 'estadoFirma'> {
+  diasEnTransito: number;
+  recepcionPendienteId: string | null;
+}
+
+export interface Acta {
+  id: string;
+  numero: string;
+  movimientoId: string;
+  fechaFirma: string;
+}
+
+export interface SolicitudBaja {
+  id: string;
+  activoId: string;
+  motivo: MotivoBaja;
+  justificacion: string;
+  estado: EstadoSolicitudBaja;
+  creadoEn: string;
+  fechaResolucion: string | null;
+  comentarioResolucion: string | null;
+  activo?: {
+    id: string;
+    codigo: string;
+    marca: string;
+    modelo: string;
+    estado: EstadoActivo;
+    propiedad: Propiedad;
+    sede: { nombre: string };
+    responsable: { nombres: string; apellidos: string } | null;
+  };
+  solicitadaPor: { colaborador: { nombres: string; apellidos: string } };
+  resueltaPor?: { colaborador: { nombres: string; apellidos: string } } | null;
 }

@@ -27,6 +27,11 @@ const Escanear = lazy(() => import('./pages/campo/Escanear'));
 const HojaDeVidaMovil = lazy(() => import('./pages/campo/HojaDeVidaMovil'));
 const InicioCampo = lazy(() => import('./pages/campo/InicioCampo'));
 const VerificacionCampo = lazy(() => import('./pages/campo/VerificacionCampo'));
+const Movimientos = lazy(() => import('./pages/admin/Movimientos'));
+const Bajas = lazy(() => import('./pages/admin/Bajas'));
+const ColaboradorDetalle = lazy(() => import('./pages/admin/ColaboradorDetalle'));
+const FirmarActa = lazy(() => import('./pages/FirmarActa'));
+const TrasladosPorRecibir = lazy(() => import('./pages/campo/TrasladosPorRecibir'));
 
 const con = (permiso: Permiso, pagina: ReactNode) => (
   <RutaProtegida permiso={permiso}>
@@ -67,6 +72,10 @@ export default function App() {
         <Route path="importar" element={con('activos:editar', <Importar />)} />
         <Route path="verificaciones" element={con('tablero:ver', <Verificaciones />)} />
         <Route path="verificaciones/:id" element={con('tablero:ver', <VerificacionDetalle />)} />
+        <Route path="movimientos" element={con('activos:ver', <Movimientos />)} />
+        <Route path="actas/:id/firmar" element={con('movimientos:registrar', <FirmarActa />)} />
+        <Route path="bajas" element={con('activos:ver', <Bajas />)} />
+        <Route path="colaboradores/:id" element={con('catalogos:ver', <ColaboradorDetalle />)} />
         <Route path="sedes" element={con('catalogos:ver', <Sedes />)} />
         <Route path="colaboradores" element={con('catalogos:ver', <Colaboradores />)} />
         <Route path="categorias" element={con('catalogos:ver', <Categorias />)} />
@@ -93,6 +102,8 @@ export default function App() {
         />
         <Route path="escanear" element={con('activos:ver', <Escanear />)} />
         <Route path="activo/:codigo" element={con('activos:ver', <HojaDeVidaMovil />)} />
+        <Route path="acta/:id" element={con('movimientos:registrar', <FirmarActa />)} />
+        <Route path="traslados" element={con('activos:ver', <TrasladosPorRecibir />)} />
         <Route
           path="verificacion/:id"
           element={con('verificaciones:ejecutar', <VerificacionCampo />)}

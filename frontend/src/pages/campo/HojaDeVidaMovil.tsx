@@ -1,6 +1,7 @@
 import { Link, useParams } from 'react-router';
 import { ErrorApi } from '../../api/cliente';
 import { Cargando, EstadoActivoBadge } from '../../components/ui';
+import { AccionesActivo } from '../../components/AccionesActivo';
 import { VistaHojaDeVida } from '../../components/VistaHojaDeVida';
 import { useHojaDeVida } from '../../hooks/useHojaDeVida';
 
@@ -42,6 +43,7 @@ export default function HojaDeVidaMovil() {
           <EstadoActivoBadge estado={a.estado} />
         </div>
       </div>
+      <AccionesActivo hoja={data} movil />
       <VistaHojaDeVida hoja={data} movil />
       <div className="fixed inset-x-0 bottom-0 mx-auto flex max-w-md gap-3 border-t border-stone-200 bg-white/95 p-3 backdrop-blur">
         <Link

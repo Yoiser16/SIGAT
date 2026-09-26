@@ -3,6 +3,7 @@ import { Link, useLocation, useParams } from 'react-router';
 import { api, ErrorApi } from '../../api/cliente';
 import type { HojaDeVida } from '../../api/tipos';
 import { Aviso, Boton, Cargando, EncabezadoPagina } from '../../components/ui';
+import { AccionesActivo } from '../../components/AccionesActivo';
 import { VistaHojaDeVida } from '../../components/VistaHojaDeVida';
 import { useSesion } from '../../hooks/useSesion';
 
@@ -64,6 +65,9 @@ export default function ActivoDetalle() {
           <Aviso>{(etiqueta.error as ErrorApi).message}</Aviso>
         </div>
       )}
+      <div className="mb-4">
+        <AccionesActivo hoja={data} />
+      </div>
       <VistaHojaDeVida hoja={data} />
     </>
   );

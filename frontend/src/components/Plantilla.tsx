@@ -18,6 +18,8 @@ const SECCIONES: { titulo?: string; enlaces: Enlace[] }[] = [
     enlaces: [
       { a: '/admin/activos', texto: 'Activos', permiso: 'activos:ver' },
       { a: '/admin/importar', texto: 'Importar inventario', permiso: 'activos:editar' },
+      { a: '/admin/movimientos', texto: 'Movimientos y actas', permiso: 'activos:ver' },
+      { a: '/admin/bajas', texto: 'Bajas', permiso: 'activos:ver' },
       { a: '/admin/verificaciones', texto: 'Verificaciones', permiso: 'tablero:ver' },
       { a: '/campo', texto: 'Modo campo (celular)', permiso: 'activos:ver' },
     ],

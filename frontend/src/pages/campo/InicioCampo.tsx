@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { api } from '../../api/cliente';
-import type { SesionListado } from '../../api/tipos';
+import type { SesionListado, TrasladoPendiente } from '../../api/tipos';
 import { useSesion } from '../../hooks/useSesion';
 
 interface EventoInstalacion extends Event {
@@ -31,6 +31,10 @@ function useInstalacion() {
 export default function InicioCampo() {
   const { usuario, puede } = useSesion();
   const instalacion = useInstalacion();
+  const traslados = useQuery({
+    queryKey: ['traslados-pendientes'],
+    queryFn: () => api.get<TrasladoPendiente[]>('/movimientos/traslados-pendientes'),
+  });
   const verificaciones = useQuery({
     queryKey: ['verificaciones', 'mias-abiertas'],
     queryFn: () =>
@@ -64,6 +68,23 @@ export default function InicioCampo() {
           </span>
         </Link>
       ))}
+
+      {(traslados.data?.length ?? 0) > 0 && (
+        <Link
+          to="/campo/traslados"
+          className="tarjeta flex min-h-16 items-center justify-between gap-3 border-violet-300 bg-violet-50 p-4"
+        >
+          <div>
+            <div className="font-semibold text-violet-900">Traslados por recibir</div>
+            <div className="text-sm text-violet-800">
+              {traslados.data!.length} equipo(s) en tránsito
+            </div>
+          </div>
+          <span className="text-2xl text-violet-800" aria-hidden>
+            ›
+          </span>
+        </Link>
+      )}
 
       {instalacion.evento && !instalacion.instalada && (
         <button
