@@ -29,8 +29,18 @@ const TONOS: Record<TipoAviso, { frecuencia: number; duracion: number; veces: nu
 
 let audio: AudioContext | null = null;
 
-/** Vibra y emite un tono distinto según el resultado de la lectura. */
+/**
+ * Vibra y emite un tono distinto según el resultado de la lectura.
+ * Se ejecuta después de pintar el resultado: iniciar el audio la primera vez puede
+ * bloquear la página varios segundos en un equipo cargado (E2E-08, Sprint 4), y la
+ * persona debe ver la tarjeta de la lectura sin esperar al sonido.
+ */
 export function avisar(tipo: TipoAviso) {
+  if (typeof requestAnimationFrame === 'undefined') return emitirAviso(tipo);
+  requestAnimationFrame(() => setTimeout(() => emitirAviso(tipo), 0));
+}
+
+function emitirAviso(tipo: TipoAviso) {
   try {
     navigator.vibrate?.(VIBRACIONES[tipo]);
   } catch {
