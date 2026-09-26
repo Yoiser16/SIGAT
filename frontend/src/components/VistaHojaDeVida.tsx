@@ -3,8 +3,20 @@
  * escritorio (dos columnas) y en el celular (una columna, compacta).
  */
 import type { ReactNode } from 'react';
-import type { Especificaciones, HojaDeVida, ResultadoLectura } from '../api/tipos';
+import type {
+  Especificaciones,
+  HojaDeVida,
+  RegistroArrendamiento,
+  ResultadoLectura,
+} from '../api/tipos';
 import { describirEvento } from '../lib/eventos';
+import {
+  describirPlazo,
+  NOMBRES_TIPO_MANTENIMIENTO,
+  situacion,
+  SITUACIONES,
+  urlFotoArrendamiento,
+} from '../lib/mantenimientos';
 import {
   descripcionMovimiento,
   ESTADOS_BAJA,
@@ -72,8 +84,46 @@ function Seccion({
   );
 }
 
+function RegistroEstado({
+  titulo,
+  registro: r,
+  tipo,
+}: {
+  titulo: string;
+  registro: RegistroArrendamiento;
+  tipo: 'recepciones' | 'devoluciones';
+}) {
+  return (
+    <li className="text-sm">
+      <div className="font-medium">
+        {titulo} el {formatearFecha(r.fecha)}
+      </div>
+      <div className="text-xs text-stone-600">
+        Estado: {r.estadoFisico} · Accesorios: {r.accesorios}
+        {r.observaciones && ` · ${r.observaciones}`}
+      </div>
+      {r.fotos.length > 0 && (
+        <div className="mt-1 flex gap-2">
+          {r.fotos.map((_, i) => (
+            <a
+              key={i}
+              href={urlFotoArrendamiento(tipo, r.id, i)}
+              target="_blank"
+              rel="noreferrer"
+              className="text-xs font-medium text-acento-700 hover:underline"
+            >
+              Foto {i + 1}
+            </a>
+          ))}
+        </div>
+      )}
+    </li>
+  );
+}
+
 export function VistaHojaDeVida({ hoja, movil = false }: { hoja: HojaDeVida; movil?: boolean }) {
   const { activo: a, garantia, eventos, verificaciones, movimientos, bajas } = hoja;
+  const { mantenimientos, recepciones, devoluciones } = hoja;
   const especificaciones = Object.entries(a.especificaciones ?? {}) as [
     keyof Especificaciones,
     string,
@@ -252,6 +302,75 @@ export function VistaHojaDeVida({ hoja, movil = false }: { hoja: HojaDeVida; mov
           <p className="text-sm text-stone-500">Aún no tiene movimientos registrados.</p>
         )}
       </Seccion>
+
+      <Seccion titulo="Mantenimientos">
+        {mantenimientos.length ? (
+          <ul className="divide-y divide-stone-100">
+            {mantenimientos.map((m) => {
+              const s = SITUACIONES[situacion(m)];
+              return (
+                <li key={m.id} className="py-3 first:pt-0 last:pb-0">
+                  <div className="flex flex-wrap items-center gap-2 text-sm">
+                    <span className="font-medium">{NOMBRES_TIPO_MANTENIMIENTO[m.tipo]}</span>
+                    <Insignia className={s.clase}>{s.texto}</Insignia>
+                    {m.aTiempo !== null && (
+                      <Insignia
+                        className={
+                          m.aTiempo
+                            ? 'bg-emerald-50 text-emerald-800 ring-emerald-600/20'
+                            : 'bg-red-50 text-red-800 ring-red-600/20'
+                        }
+                      >
+                        {m.aTiempo ? 'A tiempo' : 'Fuera de tiempo'}
+                      </Insignia>
+                    )}
+                  </div>
+                  <div className="text-xs text-stone-500">
+                    {m.estado === 'EJECUTADO'
+                      ? `Ejecutado el ${formatearFecha(m.fechaEjecucion)}${m.tecnico ? ` por ${nombreCompleto(m.tecnico.colaborador)}` : ''}${m.costo ? ` · ${formatearMoneda(m.costo)}` : ''}`
+                      : m.estado === 'PROGRAMADO'
+                        ? `Programado para el ${formatearFecha(m.fechaProgramada)} (${describirPlazo(m.fechaProgramada)})`
+                        : `Programado para el ${formatearFecha(m.fechaProgramada)}`}
+                  </div>
+                  {m.diagnostico && (
+                    <div className="text-xs text-stone-600">Diagnóstico: {m.diagnostico}</div>
+                  )}
+                  {m.actividades && (
+                    <div className="text-xs text-stone-600">Actividades: {m.actividades}</div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          <p className="text-sm text-stone-500">
+            Sin mantenimientos. Los preventivos se programan según la frecuencia de la categoría.
+          </p>
+        )}
+      </Seccion>
+
+      {(recepciones.length > 0 || devoluciones.length > 0) && (
+        <Seccion titulo="Arrendamiento: recepción y devolución">
+          <ul className="space-y-3">
+            {recepciones.map((r) => (
+              <RegistroEstado
+                key={r.id}
+                titulo="Recibido del proveedor"
+                registro={r}
+                tipo="recepciones"
+              />
+            ))}
+            {devoluciones.map((d) => (
+              <RegistroEstado
+                key={d.id}
+                titulo="Devuelto al proveedor"
+                registro={d}
+                tipo="devoluciones"
+              />
+            ))}
+          </ul>
+        </Seccion>
+      )}
 
       {bajas.length > 0 && (
         <Seccion titulo="Solicitudes de baja">

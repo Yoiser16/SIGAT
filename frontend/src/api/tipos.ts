@@ -185,6 +185,9 @@ export interface HojaDeVida {
   eventos: EventoHojaDeVida[];
   movimientos: Movimiento[];
   bajas: Omit<SolicitudBaja, 'activoId' | 'activo'>[];
+  mantenimientos: Omit<Mantenimiento, 'activo'>[];
+  recepciones: RegistroArrendamiento[];
+  devoluciones: RegistroArrendamiento[];
   verificaciones: {
     id: string;
     fecha: string;
@@ -358,4 +361,136 @@ export interface SolicitudBaja {
   };
   solicitadaPor: { colaborador: { nombres: string; apellidos: string } };
   resueltaPor?: { colaborador: { nombres: string; apellidos: string } } | null;
+}
+
+// ───────────── Sprint 4 ─────────────
+
+export type TipoMantenimiento = 'PREVENTIVO' | 'CORRECTIVO';
+export type EstadoMantenimiento = 'PROGRAMADO' | 'EJECUTADO' | 'CANCELADO';
+
+export interface Mantenimiento {
+  id: string;
+  activoId: string;
+  tipo: TipoMantenimiento;
+  estado: EstadoMantenimiento;
+  fechaProgramada: string | null;
+  fechaEjecucion: string | null;
+  tecnicoId: string | null;
+  diagnostico: string | null;
+  actividades: string | null;
+  costo: string | null;
+  generadoAutomaticamente: boolean;
+  creadoEn: string;
+  aTiempo: boolean | null;
+  tecnico: { colaborador: { nombres: string; apellidos: string } } | null;
+  activo?: {
+    id: string;
+    codigo: string;
+    marca: string;
+    modelo: string;
+    estado: EstadoActivo;
+    sede: { id: string; codigo: string; nombre: string };
+    categoria: { nombre: string; frecuenciaMantenimientoDias: number | null };
+  };
+}
+
+export type VistaMantenimientos = 'proximos' | 'vencidos' | 'ejecutados' | 'todos';
+
+export interface RespuestaMantenimientos extends Pagina<Mantenimiento> {
+  resumen: {
+    proximos: number;
+    porVencer: number;
+    vencidos: number;
+    preventivosEjecutados: number;
+    preventivosATiempo: number;
+    porcentajeATiempo: number | null;
+    toleranciaDias: number;
+    anticipacionDias: number;
+  };
+}
+
+export interface ItemAlerta {
+  titulo: string;
+  detalle: string;
+  enlace: string;
+  dias: number;
+}
+
+export interface Alertas {
+  fecha: string;
+  mantenimientosPorVencer: ItemAlerta[];
+  mantenimientosVencidos: ItemAlerta[];
+  garantias: ItemAlerta[];
+  contratos: ItemAlerta[];
+  traslados: ItemAlerta[];
+  total: number;
+}
+
+export interface ResultadoRevisionAlertas {
+  preventivosProgramados: number;
+  alertas: Alertas;
+  correo: { enviado: boolean; destinatarios: string[]; archivo?: string; error?: string };
+  notificaciones: number;
+}
+
+export interface Notificacion {
+  id: string;
+  tipo: string;
+  mensaje: string;
+  enlace: string | null;
+  leida: boolean;
+  fecha: string;
+}
+
+export interface Proveedor {
+  id: string;
+  nit: string;
+  razonSocial: string;
+  contacto: string;
+  correo: string;
+  telefono: string;
+  _count?: { contratos: number };
+}
+
+export interface Contrato {
+  id: string;
+  numero: string;
+  proveedorId: string;
+  fechaInicio: string;
+  fechaFin: string;
+  canonMensual: string;
+  condicionesDevolucion: string;
+  activo: boolean;
+  diasParaVencer: number;
+  proveedor: { id: string; razonSocial: string; nit: string };
+  _count?: { activos: number; recepciones: number; devoluciones: number };
+}
+
+export interface RegistroArrendamiento {
+  id: string;
+  activoId: string;
+  contratoId: string;
+  fecha: string;
+  estadoFisico: string;
+  accesorios: string;
+  observaciones: string | null;
+  fotos: string[];
+  registradoEn: string;
+}
+
+export interface ContratoDetalle extends Omit<Contrato, 'proveedor' | '_count'> {
+  proveedor: Proveedor;
+  activos: {
+    id: string;
+    codigo: string;
+    marca: string;
+    modelo: string;
+    serie: string | null;
+    estado: EstadoActivo;
+    sede: { nombre: string };
+    responsable: { nombres: string; apellidos: string } | null;
+    recepcion: RegistroArrendamiento | null;
+    devolucion: RegistroArrendamiento | null;
+  }[];
+  resumen: { equipos: number; recibidos: number; devueltos: number };
 }

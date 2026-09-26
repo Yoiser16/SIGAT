@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router';
 import type { Permiso } from '../api/tipos';
 import { useSesion } from '../hooks/useSesion';
+import { Notificaciones } from './Notificaciones';
 import { NOMBRES_ROL } from '../lib/formato';
 
 interface Enlace {
@@ -20,6 +21,8 @@ const SECCIONES: { titulo?: string; enlaces: Enlace[] }[] = [
       { a: '/admin/importar', texto: 'Importar inventario', permiso: 'activos:editar' },
       { a: '/admin/movimientos', texto: 'Movimientos y actas', permiso: 'activos:ver' },
       { a: '/admin/bajas', texto: 'Bajas', permiso: 'activos:ver' },
+      { a: '/admin/mantenimientos', texto: 'Mantenimientos', permiso: 'activos:ver' },
+      { a: '/admin/contratos', texto: 'Contratos y proveedores', permiso: 'activos:ver' },
       { a: '/admin/verificaciones', texto: 'Verificaciones', permiso: 'tablero:ver' },
       { a: '/campo', texto: 'Modo campo (celular)', permiso: 'activos:ver' },
     ],
@@ -121,6 +124,7 @@ export function Plantilla() {
           </div>
           <div className="hidden lg:block" />
           <div className="flex items-center gap-3">
+            <Notificaciones />
             <div className="hidden text-right leading-tight sm:block">
               <div className="text-sm font-medium">{usuario?.nombre}</div>
               <div className="text-xs text-stone-500">{usuario && NOMBRES_ROL[usuario.rol]}</div>

@@ -1,6 +1,6 @@
 /**
  * Acciones sobre un activo según su estado y el rol (§5.2): asignar, devolver,
- * trasladar, recibir traslado y solicitar baja. Se usa en la hoja de vida del
+ * trasladar, recibir traslado, registrar mantenimiento (HU-27) y solicitar baja. Se usa en la hoja de vida del
  * escritorio y del celular.
  */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -12,6 +12,7 @@ import { useSedes } from '../hooks/useCatalogos';
 import { useSesion } from '../hooks/useSesion';
 import { nombreCompleto } from '../lib/formato';
 import { NOMBRES_MOTIVO_BAJA, NOMBRES_MOVIMIENTO } from '../lib/movimientos';
+import { ModalCorrectivo, ModalEjecutarMantenimiento } from './FormulariosMantenimiento';
 import { SelectorColaborador, type ColaboradorElegido } from './SelectorColaborador';
 import { Aviso, Boton, Campo, Modal } from './ui';
 
@@ -31,6 +32,7 @@ export function AccionesActivo({ hoja, movil = false }: { hoja: HojaDeVida; movi
   const [observaciones, setObservaciones] = useState('');
   const [motivo, setMotivo] = useState<MotivoBaja | ''>('');
   const [error, setError] = useState<ErrorApi | null>(null);
+  const [mantenimiento, setMantenimiento] = useState<'ejecutar' | 'correctivo' | null>(null);
 
   const pendiente = hoja.movimientos.find((m) => m.estadoFirma === 'PENDIENTE');
   const bajaPendiente = hoja.bajas.find((b) => b.estado === 'PENDIENTE');
@@ -135,6 +137,34 @@ export function AccionesActivo({ hoja, movil = false }: { hoja: HojaDeVida; movi
       </Boton>,
     );
   }
+  // Mantenimiento abierto: primero un correctivo en curso; si no, el preventivo programado.
+  const abiertos = hoja.mantenimientos.filter((m) => m.estado === 'PROGRAMADO');
+  const abierto = abiertos.find((m) => m.tipo === 'CORRECTIVO') ?? abiertos[0];
+  const mantiene = puede('mantenimientos:gestionar') && a.estado !== 'EN_TRANSITO';
+  if (mantiene && abierto) {
+    botones.push(
+      <Boton
+        key="m"
+        variante={a.estado === 'EN_MANTENIMIENTO' ? 'primario' : 'secundario'}
+        className={clase}
+        onClick={() => setMantenimiento('ejecutar')}
+      >
+        Registrar mantenimiento
+      </Boton>,
+    );
+  }
+  if (mantiene && !abiertos.some((m) => m.tipo === 'CORRECTIVO')) {
+    botones.push(
+      <Boton
+        key="c"
+        variante="secundario"
+        className={clase}
+        onClick={() => setMantenimiento('correctivo')}
+      >
+        Reportar falla
+      </Boton>,
+    );
+  }
   if (puede('bajas:solicitar') && !bajaPendiente) {
     botones.push(
       <Boton key="b" variante="fantasma" className={clase} onClick={() => abrir('baja')}>
@@ -190,7 +220,24 @@ export function AccionesActivo({ hoja, movil = false }: { hoja: HojaDeVida; movi
           {NOMBRES_MOTIVO_BAJA[bajaPendiente.motivo].toLowerCase()}).
         </Aviso>
       )}
+      {a.estado === 'EN_MANTENIMIENTO' && abierto && (
+        <Aviso tipo="info">
+          En mantenimiento{abierto.diagnostico ? `: ${abierto.diagnostico}` : '.'} Registre la
+          ejecución para devolverlo a su estado anterior.
+        </Aviso>
+      )}
       {botones.length > 0 && <div className="flex flex-wrap gap-2">{botones}</div>}
+
+      <ModalEjecutarMantenimiento
+        mantenimiento={mantenimiento === 'ejecutar' ? (abierto ?? null) : null}
+        codigoActivo={a.codigo}
+        onCerrar={() => setMantenimiento(null)}
+      />
+      <ModalCorrectivo
+        activo={a}
+        abierto={mantenimiento === 'correctivo'}
+        onCerrar={() => setMantenimiento(null)}
+      />
 
       <Modal
         abierto={accion !== null}

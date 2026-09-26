@@ -32,6 +32,10 @@ const Bajas = lazy(() => import('./pages/admin/Bajas'));
 const ColaboradorDetalle = lazy(() => import('./pages/admin/ColaboradorDetalle'));
 const FirmarActa = lazy(() => import('./pages/FirmarActa'));
 const TrasladosPorRecibir = lazy(() => import('./pages/campo/TrasladosPorRecibir'));
+const Mantenimientos = lazy(() => import('./pages/admin/Mantenimientos'));
+const Contratos = lazy(() => import('./pages/admin/Contratos'));
+const ContratoDetalle = lazy(() => import('./pages/admin/ContratoDetalle'));
+const Proveedores = lazy(() => import('./pages/admin/Proveedores'));
 
 const con = (permiso: Permiso, pagina: ReactNode) => (
   <RutaProtegida permiso={permiso}>
@@ -75,6 +79,10 @@ export default function App() {
         <Route path="movimientos" element={con('activos:ver', <Movimientos />)} />
         <Route path="actas/:id/firmar" element={con('movimientos:registrar', <FirmarActa />)} />
         <Route path="bajas" element={con('activos:ver', <Bajas />)} />
+        <Route path="mantenimientos" element={con('activos:ver', <Mantenimientos />)} />
+        <Route path="contratos" element={con('activos:ver', <Contratos />)} />
+        <Route path="contratos/:id" element={con('activos:ver', <ContratoDetalle />)} />
+        <Route path="proveedores" element={con('activos:ver', <Proveedores />)} />
         <Route path="colaboradores/:id" element={con('catalogos:ver', <ColaboradorDetalle />)} />
         <Route path="sedes" element={con('catalogos:ver', <Sedes />)} />
         <Route path="colaboradores" element={con('catalogos:ver', <Colaboradores />)} />

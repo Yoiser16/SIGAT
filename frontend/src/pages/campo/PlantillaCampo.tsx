@@ -3,6 +3,7 @@
  * una mano (RNF-02): botones de al menos 48 px y acciones principales abajo.
  */
 import { Link, Outlet, useLocation, useNavigate } from 'react-router';
+import { Notificaciones } from '../../components/Notificaciones';
 import { useSesion } from '../../hooks/useSesion';
 
 export function PlantillaCampo() {
@@ -30,6 +31,7 @@ export function PlantillaCampo() {
           <div className="text-base font-semibold">SIGAT</div>
           <div className="truncate text-[11px] text-stone-500">{usuario?.nombre}</div>
         </Link>
+        <Notificaciones movil />
         <button
           type="button"
           onClick={() => cerrar().then(() => navegar('/login', { replace: true }))}
