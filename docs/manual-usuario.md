@@ -1,6 +1,6 @@
 # Manual de usuario — SIGAT
 
-> Versión del Sprint 2: acceso, usuarios, catálogos, activos, importación, etiquetas QR, escaneo desde el celular, hoja de vida y verificación de inventario. Las demás funciones (actas, traslados, mantenimientos, tablero) se agregarán a medida que se construyan.
+> Versión del Sprint 3: acceso, usuarios, catálogos, activos, importación, etiquetas QR, escaneo desde el celular, hoja de vida, verificación de inventario, movimientos con actas firmadas y bajas. Mantenimientos, alertas, contratos y tablero se agregarán a medida que se construyan.
 
 Para ingresar, abra SIGAT en el navegador (en desarrollo: <http://localhost:5173>).
 
@@ -15,6 +15,10 @@ Para ingresar, abra SIGAT en el navegador (en desarrollo: <http://localhost:5173
 | Escanear etiquetas y ver la hoja de vida | ✔ | ✔ | ✔ | ✔ |
 | Ejecutar verificaciones de inventario | ✔ | ✔ | ✔ | — |
 | Consultar los resultados de las verificaciones | ✔ | ✔ | ✔ | ✔ |
+| Asignar, devolver y trasladar activos; firmar actas | ✔ | ✔ | ✔ | — |
+| Consultar movimientos y descargar actas | ✔ | ✔ | ✔ | ✔ |
+| Solicitar bajas | ✔ | ✔ | ✔ | — |
+| Aprobar o rechazar bajas | ✔ | ✔ | — | — |
 | Crear y editar sedes, áreas y categorías | ✔ | — | — | — |
 | Gestionar usuarios y roles | ✔ | — | — | — |
 
@@ -156,3 +160,56 @@ Una verificación compara lo que dice SIGAT con lo que realmente hay en una sede
 
 ![Verificación en curso](capturas/verificacion-en-curso-celular.png)
 ![Conciliación](capturas/verificacion-conciliacion.png)
+
+## 11. Movimientos y actas firmadas (Administrador, Coordinador, Técnico)
+
+Todo movimiento se inicia desde la **hoja de vida** del activo, en el computador o en el celular. Los botones que aparecen dependen del estado del activo:
+
+| Estado del activo | Acciones disponibles |
+|---|---|
+| Disponible | **Asignar**, **Trasladar**, **Solicitar baja** |
+| Asignado | **Registrar devolución**, **Trasladar** (primero pide la devolución), **Solicitar baja** |
+| En tránsito | **Recibir traslado** (en la sede destino), **Solicitar baja** |
+
+### 11.1 Asignar un equipo
+
+1. **Asignar** → busque al colaborador por nombre o documento (solo aparecen los de la sede del activo) → escriba observaciones si hace falta → **Continuar a la firma**.
+2. En la pantalla de firma, revise con la persona el estado del equipo y los accesorios. El nombre y el documento de quien recibe vienen prellenados.
+3. Pida a la persona que **firme en el recuadro** con el dedo o el mouse (**Borrar firma** permite repetirla) y pulse **Confirmar y generar acta**.
+4. SIGAT genera el **acta en PDF** con número consecutivo (por ejemplo, ACT-2026-00042), la archiva y el activo queda **Asignado** a esa persona. Pulse **Ver o descargar el PDF** para imprimirla o enviarla.
+
+Mientras el acta no se firme, el movimiento queda **pendiente de firma** y el activo no cambia. La hoja de vida muestra un aviso con el botón **Firmar acta** para completarla después; así, por ejemplo, el colaborador puede firmar en el celular del técnico.
+
+![Firma del acta](capturas/firma-acta-escritorio.png)
+
+### 11.2 Registrar una devolución
+
+**Registrar devolución** → observaciones → **Continuar a la firma**. Quien devuelve firma el acta y el activo queda **Disponible**, sin responsable.
+
+### 11.3 Trasladar a otra sede
+
+1. **Trasladar** → elija la **sede destino** → **Registrar salida**. El activo queda **En tránsito**; esta salida no lleva acta. Si el activo estaba asignado, primero se registra la devolución.
+2. En la sede destino, el técnico abre el activo (escaneando la etiqueta o desde **Traslados por recibir** en el inicio de campo o en **Movimientos**) → **Recibir traslado** → observaciones sobre cómo llegó → **Continuar a la firma**.
+3. Quien recibe firma el acta. El activo queda **Disponible** en la nueva sede.
+
+Los traslados que llevan más de 3 días en tránsito se resaltan en rojo.
+
+![Firma en el celular](capturas/firma-acta-celular.png)
+
+### 11.4 Historial de movimientos y actas
+
+- **Inventario → Movimientos y actas:** historial de todos los movimientos, con filtros por tipo, sede, fechas y colaborador. Cada fila muestra su acta (con enlace al PDF) o su estado: pendiente de firma, sin firmar (reemplazado) o sin acta (desvinculación por pérdida o hurto).
+- **Catálogos → Colaboradores → nombre de la persona:** activos que tiene a cargo e historial de sus movimientos, con sus actas.
+- **Hoja de vida del activo:** sección **Movimientos y actas**.
+
+**Corrección de errores:** los movimientos y las actas no se editan ni se borran. Si hubo un error, registre el movimiento contrario (por ejemplo, una devolución) y explíquelo en las observaciones: «Corrección de …».
+
+## 12. Bajas de activos
+
+1. **Solicitar** (Técnico, Coordinador o Administrador): en la hoja de vida, **Solicitar baja** → motivo (obsolescencia, daño irreparable, pérdida u hurto) → justificación → **Enviar solicitud**.
+2. **Aprobar o rechazar** (Coordinador o Administrador): **Inventario → Bajas** → **Aprobar baja** o **Rechazar** (el rechazo exige explicar el motivo).
+   - Al aprobar, el activo queda **Dado de baja**: sale de los listados (se ve con «Incluir retirados») pero conserva toda su historia.
+   - Si el activo está asignado, primero se registra la devolución con acta. **Excepción:** en pérdida o hurto no hay equipo que devolver, así que SIGAT registra automáticamente la desvinculación del responsable.
+3. La devolución de un equipo **arrendado** a su proveedor no es una baja: se registra en el contrato de arrendamiento.
+
+![Bajas pendientes](capturas/bajas-pendientes.png)

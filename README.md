@@ -3,7 +3,7 @@
 Gestión del ciclo de vida de los activos tecnológicos de **Distribuciones Altovalle S.A.S.** (empresa ficticia con fines académicos) con identificación por etiqueta QR.
 Proyecto de Práctica Empresarial — Ingeniería de Sistemas, Uniremington. Autor: Yoiser Stiven Agualimpia Dávila.
 
-> **Estado:** Sprints 1 y 2 terminados: base del sistema, roles, registro de activos y migración (HU-01 a HU-09); etiquetas QR, escaneo, hoja de vida, PWA y verificación de inventario (HU-10 a HU-17). Movimientos, mantenimientos, indicadores y reportes llegan en los sprints 3 a 5.
+> **Estado:** Sprints 1 a 3 terminados (25 de 39 historias de usuario): base del sistema, roles, activos y migración; etiquetas QR, escaneo, hoja de vida, PWA y verificación de inventario; asignaciones, devoluciones y traslados con actas firmadas en pantalla, y bajas. Mantenimientos, alertas, contratos, indicadores y reportes llegan en los sprints 4 y 5.
 
 Todos los comandos de este documento son para **PowerShell en Windows** (terminal integrada de VS Code). **No se usa Docker.**
 

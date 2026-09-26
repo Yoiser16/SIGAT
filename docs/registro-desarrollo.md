@@ -7,11 +7,11 @@ Bitácora del avance por sprint, con métricas reales para el informe de la Prá
 | Sprint | HU planeadas | HU terminadas | Fecha de cierre | Estado |
 |---|---:|---:|---|---|
 | 1. Base del sistema, roles, registro de activos y migración | 9 | 9 | 25/09/2026 | Terminado y aprobado |
-| 2. Etiquetas QR, escaneo, hoja de vida y verificación | 8 | 8 | 25/09/2026 | Terminado, pendiente de aprobación |
-| 3. Asignaciones, traslados, actas y bajas | 8 | — | — | Pendiente |
+| 2. Etiquetas QR, escaneo, hoja de vida y verificación | 8 | 8 | 25/09/2026 | Terminado y aprobado |
+| 3. Asignaciones, traslados, actas y bajas | 8 | 8 | 25/09/2026 | Terminado, pendiente de aprobación |
 | 4. Mantenimientos, alertas y arrendamientos | 7 | — | — | Pendiente |
 | 5. Indicadores, reportes, bitácora y configuración | 7 | — | — | Pendiente |
-| **Total** | **39** | **17** | | |
+| **Total** | **39** | **25** | | |
 
 ---
 
@@ -238,3 +238,66 @@ Por tipo: 3 fallas de la aplicación (rendimiento, robustez del escáner y usabi
 | `escaner-celular.png` | Escáner con la cámara (simulada) |
 | `verificacion-en-curso-celular.png` | Sesión de verificación en curso en el celular |
 | `verificacion-conciliacion.png` | Resultado y conciliación de la verificación |
+
+---
+
+## Sprint 3 — Asignaciones, traslados, actas y bajas
+
+**Fecha:** 25/09/2026 (inicio y cierre). **Mismo entorno** de los sprints anteriores.
+
+### Historias de usuario
+
+| HU | RF | Descripción | Estado | Evidencia (código) | Casos de prueba |
+|---|---|---|---|---|---|
+| HU-18 | RF-05 | Asignar un activo disponible a un colaborador | Terminada | `modules/movimientos/movimientos.servicio.ts` (`registrarAsignacion`), `components/AccionesActivo.tsx` | CP-86, CP-87, CP-89, CP-95, CP-96, E2E-10 |
+| HU-19 | RF-05 | Firma del acta en pantalla | Terminada | `components/PanelFirma.tsx` (signature_pad), `pages/FirmarActa.tsx`, `POST /actas/{movimientoId}/firmar` | CP-86, CP-88, E2E-10, E2E-11 |
+| HU-20 | RF-05 | Acta en PDF archivada y descargable desde la hoja de vida | Terminada | `movimientos/acta.pdf.ts`, `shared/storage.ts`, `GET /actas/{id}/pdf`, secuencia `acta_numero_seq` | CP-86, CP-90, CP-95, E2E-10 |
+| HU-21 | RF-05 | Devolución con estado y acta firmada | Terminada | `registrarDevolucion` | CP-91 |
+| HU-22 | RF-06 | Iniciar traslado (activo en tránsito) | Terminada | `iniciarTraslado` | CP-92, CP-93, E2E-11 |
+| HU-23 | RF-06 | Confirmar la recepción con acta firmada | Terminada | `registrarRecepcion`, `trasladosPendientes`, `pages/campo/TrasladosPorRecibir.tsx` | CP-92, E2E-11 |
+| HU-24 | RF-05 | Historial de movimientos y actas por activo y por colaborador | Terminada | `GET /movimientos`, `pages/admin/Movimientos.tsx`, `ColaboradorDetalle.tsx`, hoja de vida | CP-94, CP-100, E2E-10 |
+| HU-25 | RF-02 | Solicitar la baja; aprobar o rechazar | Terminada | `movimientos/bajas.rutas.ts`, `pages/admin/Bajas.tsx` | CP-97, CP-98, CP-99, E2E-12 |
+
+**Planeadas: 8 · Terminadas: 8.** Acumulado: 25 de 39 HU.
+
+### Pruebas
+
+| Métrica | Valor |
+|---|---:|
+| Casos nuevos diseñados | 18 (14 backend, 1 frontend, 3 extremo a extremo) |
+| Aprobados en la 1.ª ejecución | 17 (94,4 %) |
+| Fallidos en la 1.ª ejecución | 1 (5,6 %): E2E-11 |
+| Casos acumulados al cierre (sprints 1 a 3) | 112, todos aprobados |
+
+### Fallas encontradas y cómo se corrigieron
+
+| # | Dónde se detectó | Tipo | Falla | Corrección |
+|---|---|---|---|---|
+| 1 | Tras crear la migración | Herramienta | `prisma migrate dev` aplicó la migración pero no regeneró el cliente de Prisma: TypeScript no reconocía las tablas nuevas | Se ejecutó `npx prisma generate`. Queda como paso a recordar en `CLAUDE.md` |
+| 2 | E2E-11 | Prueba | La firma en el celular no se registraba. Primero se supuso (sin razón) que el problema eran los eventos de mouse en un celular emulado y se cambiaron por eventos táctiles; siguió fallando. La captura mostró la causa: el recuadro de firma estaba fuera de la pantalla | La prueba desplaza el recuadro a la vista antes de firmar, como lo haría la persona. Se conservaron los eventos táctiles, porque imitan mejor el uso real |
+| 3 | Reintentos de E2E-11 | Infraestructura | Un reintento no arrancó (el servidor de pruebas tardó más de 2 min) y otro encontró a PostgreSQL sin responder por unos momentos | Se verificó que el servicio estuviera activo y se repitió; no volvió a ocurrir |
+
+No se encontraron fallas en la aplicación durante el sprint: los 14 casos del backend y los flujos E2E de asignación y bajas pasaron a la primera.
+
+### Dificultades técnicas y decisiones tomadas
+
+1. **Firma pendiente sin cambiar el modelo de datos.** Un movimiento que exige acta queda «pendiente de firma» mientras no tenga acta y sea el último del activo. Si se abandona y luego se registra otro, queda como «reemplazado (sin firmar)». Así no hubo que agregar campos a la Tabla 6 ni editar movimientos, que §5.3 prohíbe.
+2. **Movimientos y actas inmutables en la base:** triggers `movimiento_inmutable` y `acta_inmutable`, además de la ausencia de rutas para editar o borrar.
+3. **Número de acta** `ACT-AAAA-NNNNN` tomado de una secuencia de PostgreSQL: único aunque se firmen varias actas a la vez (CP-90). La secuencia es global (no se reinicia cada año).
+4. **Archivos:** la firma (PNG) y el acta (PDF) se guardan en `storage/firmas/` y `storage/actas/`. Si la transacción falla, se borran para no dejar archivos huérfanos. El servidor valida que la firma sea un PNG real y no esté vacía.
+5. **Quién firma:** en la asignación, quien recibe; en la devolución, quien devuelve; en la recepción de un traslado, quien recibe en la sede destino. El nombre y el documento se prellenan, pero se pueden corregir.
+6. **Reglas de estado (§5.2):** solo se asigna a colaboradores de la misma sede del activo (si es de otra, primero se traslada). Un activo asignado debe devolverse antes de trasladarse, y la pantalla ofrece hacerlo en el mismo flujo. La recepción deja el activo disponible en la sede destino, sin área ni responsable.
+7. **Bajas:** en pérdida o hurto de un activo asignado se registra una devolución automática, sin acta y con una observación. El motivo «devolución al proveedor» no se acepta como baja, porque ese flujo pertenece a los contratos de arrendamiento (HU-32, Sprint 4). Quien solicita la baja puede ser el mismo coordinador que la aprueba, porque la especificación no lo prohíbe.
+8. **Historial por colaborador:** incluye los movimientos donde la persona recibe o devuelve. Se accede desde el nombre del colaborador en el catálogo.
+
+### Capturas generadas (docs/capturas/)
+
+| Archivo | Contenido |
+|---|---|
+| `firma-acta-escritorio.png` | Firma del acta de asignación en el computador |
+| `firma-acta-celular.png` | Firma del acta de recepción en el celular |
+| `acta-ejemplo.pdf` | PDF real de un acta firmada |
+| `hoja-de-vida-con-acta.png` | Hoja de vida con el movimiento y el enlace al acta |
+| `colaborador-historial.png` | Activos a cargo e historial de un colaborador |
+| `traslados-por-recibir.png` | Traslados pendientes de recepción |
+| `bajas-pendientes.png` | Solicitudes de baja pendientes (vista del coordinador) |

@@ -1,6 +1,6 @@
 # Manual técnico — SIGAT
 
-> Versión del Sprint 2. Se amplía al cierre de cada sprint.
+> Versión del Sprint 3. Se amplía al cierre de cada sprint.
 
 ## 1. Arquitectura
 
@@ -30,7 +30,7 @@ flowchart LR
 - El navegador llama a `/api/...` en el mismo origen del frontend. En desarrollo, Vite reenvía esas llamadas al backend (`localhost:3000`). Por eso la cookie de sesión puede ser `sameSite=strict` y no hace falta configurar CORS.
 - Cada módulo del backend tiene sus rutas (`*.rutas.ts`) y, cuando la lógica lo amerita, un servicio (`*.servicio.ts`). Lo común está en `src/shared/`.
 
-## 2. Modelo de datos (sprints 1 y 2)
+## 2. Modelo de datos (sprints 1 a 3)
 
 ```mermaid
 erDiagram
@@ -53,6 +53,13 @@ erDiagram
   SesionVerificacion ||--o{ LecturaVerificacion : registra
   Activo |o--o{ LecturaVerificacion : "es leído"
   Usuario ||--o{ LecturaVerificacion : lee
+  Activo ||--o{ Movimiento : "tiene"
+  Sede |o--o{ Movimiento : "origen y destino"
+  Colaborador |o--o{ Movimiento : "entrega o recibe"
+  Usuario ||--o{ Movimiento : registra
+  Movimiento ||--o| Acta : "se firma en"
+  Activo ||--o{ SolicitudBaja : "se solicita"
+  Usuario ||--o{ SolicitudBaja : "solicita o resuelve"
 
   Sede { uuid id string codigo UK string nombre string direccion string ciudad bool activa }
   Area { uuid id string nombre uuid sedeId }
@@ -68,11 +75,14 @@ erDiagram
   SesionVerificacion { uuid id enum estado datetime inicio datetime fin int totalEsperados int totalFaltantes decimal indiceDiscrepancia decimal horasTecnico }
   EsperadoVerificacion { uuid sesionId PK uuid activoId PK }
   LecturaVerificacion { uuid id string codigoLeido enum resultado string detalleDiferencia datetime fecha }
+  Movimiento { uuid id enum tipo datetime fecha uuid trasladoId string observaciones }
+  Acta { uuid id string numero UK string estadoEquipo string accesorios string firmaReceptorRuta string pdfRuta datetime fechaFirma }
+  SolicitudBaja { uuid id enum motivo string justificacion enum estado datetime fechaResolucion string comentarioResolucion }
 ```
 
 - Todas las tablas tienen `id` UUID, `creadoEn` y `actualizadoEn`, salvo `EventoAuditoria`, que tiene `fecha`.
 - Índices exigidos por RNF-03: `codigo` y `serie` (únicos), `sedeId`, `responsableId` y `estado`, además de `categoriaId`.
-- Migraciones versionadas en `backend/prisma/migrations/`: `20260925120152_sprint1_base` (incluye el trigger de la bitácora) y `20260925162840_sprint2_verificacion_parametros` (incluye el trigger que impide cambiar el código del activo).
+- Migraciones versionadas en `backend/prisma/migrations/`: `20260925120152_sprint1_base` (incluye el trigger de la bitácora) `20260925162840_sprint2_verificacion_parametros` (incluye el trigger que impide cambiar el código del activo) y `20260925232810_sprint3_movimientos_actas_bajas` (secuencia `acta_numero_seq` y triggers que impiden editar o borrar movimientos y actas).
 - **EsperadoVerificacion** no figura en la Tabla 6 del informe: es la tabla de apoyo que guarda la lista de activos esperados congelada al abrir una sesión (§5.7). La relación N:M de participantes la crea Prisma en la tabla `_ParticipantesVerificacion`.
 - Las entidades de los sprints siguientes se agregarán con nuevas migraciones.
 
@@ -114,7 +124,20 @@ erDiagram
 3. **Cerrar:** la función pura `calcularConciliacion()` (probada con los datos del diagnóstico, CP-73) calcula faltantes, índice de discrepancia, sobrantes y horas-técnico, que se guardan en la sesión junto con un evento de bitácora.
 4. Un activo de la sede que no estaba en la lista esperada (por ejemplo, llegó en tránsito después de abrir) se registra como ENCONTRADO con una nota, pero no cuenta para el índice.
 
-## 6. Seguridad (RNF-01)
+## 6. Movimientos, actas y bajas (Sprint 3)
+
+| Tema | Implementación |
+|---|---|
+| Flujo con acta (HU-18 a HU-21, HU-23) | 1) `POST /movimientos/asignacion`, `/devolucion` o `/traslado/{id}/recepcion` crea el movimiento **pendiente de firma**: el activo no cambia. 2) `POST /actas/{movimientoId}/firmar` recibe la firma (PNG en base64) y los datos del acta; en una sola transacción crea el acta, aplica el cambio al activo según §5.2 y registra la bitácora. |
+| Estado de firma | Se calcula, no se guarda: FIRMADA (tiene acta), PENDIENTE (sin acta y es el último movimiento del activo), REEMPLAZADO (se registró otro después), SIN_ACTA (desvinculación automática por pérdida o hurto), NO_APLICA (salida de traslado). |
+| Traslado (HU-22, HU-23) | La salida pone el activo EN_TRANSITO de inmediato, sin acta. La salida y la recepción comparten `trasladoId` (el id de la salida). `GET /movimientos/traslados-pendientes` lista los activos en tránsito con los días transcurridos. |
+| Firma (HU-19) | `signature_pad` sobre un `<canvas>` con `touch-action: none`, escalado a la densidad de la pantalla. El servidor exige un PNG válido de al menos 1,2 KB (una firma vacía pesa menos). |
+| Acta PDF (HU-20) | `pdfkit`: empresa, número, fecha (hora de Bogotá), datos del activo, quién entrega y quién recibe, estado, accesorios, observaciones, firma y pie con el código del activo. Se guarda en `storage/actas/ACT-AAAA-NNNNN.pdf` y la firma en `storage/firmas/`. Número tomado de la secuencia `acta_numero_seq`. |
+| Inmutabilidad | Triggers `movimiento_inmutable` y `acta_inmutable` (UPDATE y DELETE lanzan una excepción). Las correcciones se registran como un movimiento inverso. |
+| Bajas (HU-25) | `POST /bajas` (bajas:solicitar) → `POST /bajas/{id}/aprobar` o `/rechazar` (bajas:autorizar). Al aprobar: DADO_DE_BAJA (evento ELIMINAR_LOGICO). Si el activo está asignado se exige la devolución, salvo en pérdida o hurto (devolución automática sin acta). |
+| Historial (HU-24) | `GET /movimientos` con filtros por activo, colaborador (como origen o destino), sede, tipo y fechas. La hoja de vida incluye los movimientos y las bajas del activo. |
+
+## 7. Seguridad (RNF-01)
 
 | Control | Implementación |
 |---|---|
@@ -128,19 +151,19 @@ erDiagram
 | Bitácora | Solo inserción, con dos barreras: (1) una extensión del cliente Prisma impide update/delete; (2) el trigger `evento_auditoria_inmutable` lanza una excepción ante UPDATE o DELETE, incluso desde pgAdmin. Nunca se guardan contraseñas ni hashes. |
 | Redirección tras el inicio de sesión | Solo se aceptan rutas internas (evita redirecciones abiertas). |
 
-## 7. Emparejamiento de responsables en la importación
+## 8. Emparejamiento de responsables en la importación
 
 1. **Exacto:** las mismas palabras en cualquier orden, sin tildes ni mayúsculas («PEREZ GOMEZ JUAN» = «Juan Pérez Gómez»). Se vincula automáticamente.
 2. **Aproximado:** similitud entre 0 y 1. Cada palabra se compara con la más parecida del otro nombre mediante la distancia de Levenshtein (acepta errores de digitación) y se penalizan las palabras que faltan o sobran. Se muestran hasta 5 candidatos con similitud ≥ 0,55.
 3. **Preselección:** solo si el mejor candidato tiene similitud ≥ 0,75 y le saca al menos 0,05 al segundo. Si no, la coincidencia se marca «Dudosa» y el usuario debe elegir. Esta regla nació de una falla real de la migración (ver `registro-desarrollo.md`).
 4. **No encontrado:** el activo queda sin responsable y el nombre original se guarda en las observaciones.
 
-## 8. Pruebas
+## 9. Pruebas
 
 - `backend/tests/`: Vitest + Supertest sobre `sigat_test`. `tests/preparar-base.ts` migra, vacía (TRUNCATE) y siembra la base antes de cada ejecución. Los archivos corren en serie porque comparten la base.
 - `frontend/src/**/*.test.tsx`: Vitest + Testing Library + happy-dom.
 - `frontend/e2e/`: Playwright. Levanta su propia API (3100, contra `sigat_test`) y el frontend compilado para producción (`vite build` + `preview`, puerto 5174). El proyecto `camara` simula la cámara con un video MJPEG que contiene un QR real (`--use-file-for-fake-video-capture`), así que el escáner decodifica una etiqueta de verdad.
 
-## 9. Despliegue y respaldo
+## 10. Despliegue y respaldo
 
 Se documentan en sprints posteriores (RNF-04: `pg_dump` + copia de `storage/` con el Programador de tareas de Windows).

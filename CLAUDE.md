@@ -25,6 +25,7 @@ Sistema Integral de Gestión de Activos Tecnológicos con identificación QR (Di
 - No modificar archivos del proyecto mientras corren las pruebas E2E: leen `package.json` y el código al arrancar sus servidores.
 - El equipo es lento cuando está cargado: las E2E completas tardan de 10 a 15 min; lanzarlas en segundo plano.
 - Al detener una tarea en segundo plano, verificar que no queden procesos `node` huérfanos consumiendo CPU.
+- Después de `npx prisma migrate dev`, ejecutar `npx prisma generate` si TypeScript no reconoce las tablas nuevas (con `--create-only` + migrate no siempre se regenera).
 - **Reiniciar la base de desarrollo `sigat` requiere la autorización explícita del usuario cada vez** (Prisma lo exige).
 
 ## Stack (§2, obligatorio)
@@ -33,7 +34,8 @@ Sistema Integral de Gestión de Activos Tecnológicos con identificación QR (Di
 - Frontend: **React 18** + Vite 7 + TypeScript, React Router 7 (`react-router`), TanStack Query 5, Tailwind CSS 4 (`@tailwindcss/vite`).
 - Pruebas: Vitest + Supertest (backend, base `sigat_test`), Vitest + Testing Library + happy-dom (frontend), Playwright (E2E, puertos propios 3100/5174 contra `sigat_test`).
 - En uso desde el Sprint 2: qrcode (nivel Q), pdfkit, html5-qrcode (carga diferida), vite-plugin-pwa.
-- Pendiente por sprint: nodemailer + Mailpit, node-cron (`America/Bogota`), signature_pad, recharts.
+- En uso desde el Sprint 3: signature_pad (firma en pantalla). Actas en `storage/actas/`, firmas en `storage/firmas/`.
+- Pendiente por sprint: nodemailer + Mailpit, node-cron (`America/Bogota`) en el Sprint 4; recharts en el Sprint 5.
 - Parámetros de configuración en la tabla `Parametro` (`src/shared/parametros.ts`); se consultan o cambian con `npm run parametro -- CLAVE valor`.
 - Rendimiento (RNF-03): la hoja de vida se precarga al leer el código (`useAbrirHojaDeVida`) y las pantallas se cargan de forma diferida (`React.lazy`). La prueba E2E-07 mide con el reloj de la página y el perfil «Fast 4G».
 
@@ -81,5 +83,6 @@ cd backend ; npx prisma migrate dev --name <nombre>   # nueva migración
 ## Estado
 
 - Sprint 1 (HU-01 a HU-09): terminado y **aprobado** por el usuario el 2026-09-25.
-- Sprint 2 (HU-10 a HU-17): terminado el 2026-09-25 y **pendiente de aprobación del usuario**. Ver `docs/registro-desarrollo.md`.
-- Siguiente: Sprint 3 (HU-18 a HU-25: asignaciones, actas firmadas en PDF, devoluciones, traslados y bajas).
+- Sprint 2 (HU-10 a HU-17): terminado y **aprobado** por el usuario el 2026-09-25.
+- Sprint 3 (HU-18 a HU-25: asignaciones, actas firmadas en PDF, devoluciones, traslados y bajas): terminado el 2026-09-25 y **pendiente de aprobación del usuario**.
+- Luego: Sprint 4 (HU-26 a HU-32) y Sprint 5 (HU-33 a HU-39). Total: 5 sprints, 39 HU.

@@ -175,3 +175,55 @@ Casos por HU: HU-10: 2 · HU-11: 5 · HU-12: 2 · HU-13: 3 · HU-14: 8 · HU-15:
 ### Mediciones de rendimiento (RNF-03)
 
 Ver `docs/registro-desarrollo.md`, sección «Medición de RNF-03».
+
+---
+
+## Sprint 3 — Asignaciones, traslados, actas y bajas
+
+Ejecución: 25/09/2026. Mismo entorno de los sprints anteriores.
+
+### Resumen
+
+| Conjunto | Casos nuevos | Aprobados en 1.ª ejecución | Fallidos en 1.ª ejecución | Aprobados al cierre |
+|---|---:|---:|---:|---:|
+| Backend (Vitest + Supertest) | 14 | 14 | 0 | 14 |
+| Frontend (Vitest) | 1 | 1 | 0 | 1 |
+| Extremo a extremo (Playwright) | 3 | 2 | 1 | 3 |
+| **Total del Sprint 3** | **18** | **17 (94,4 %)** | **1 (5,6 %)** | **18 (100 %)** |
+
+**Regresión:** los 94 casos de los sprints 1 y 2 siguieron aprobados en todas las ejecuciones del Sprint 3. En la primera ejecución E2E del sprint, E2E-09 (cámara) no llegó a correr porque depende de que pasen las pruebas de escritorio. Total acumulado al cierre: **112 casos, 112 aprobados**.
+
+Casos por HU: HU-18: 6 · HU-19: 4 · HU-20: 4 · HU-21: 1 · HU-22: 3 · HU-23: 2 · HU-24: 3 · HU-25: 4. Un caso puede cubrir varias HU.
+
+### Backend
+
+| ID | HU | Descripción | Datos | Resultado esperado | Resultado 1.ª ejecución | Corrección aplicada | Resultado final |
+|---|---|---|---|---|---|---|---|
+| CP-86 | HU-18, HU-19, HU-20 | Asignación pendiente de firma y acta | Portátil disponible; colaboradora de Itagüí | Movimiento 201 pendiente; el activo sigue DISPONIBLE; al firmar: acta ACT-AAAA-NNNNN, activo ASIGNADO con responsable y área; PDF descargable (incluso por CONSULTA); bitácora del acta y del activo | Aprobado | — | Aprobado |
+| CP-87 | HU-18 | Transiciones inválidas de la asignación | Colaborador de otra sede; activo ya asignado; colaborador inactivo | 409 OTRA_SEDE; 409 REQUIERE_DEVOLUCION; 400 | Aprobado | — | Aprobado |
+| CP-88 | HU-19 | Validación de la firma | PNG de 1 píxel; JPEG; documento con puntos; estado vacío; segunda firma | 400 «La firma está vacía…»; 400; 400; 400; 409 ACTA_FIRMADA | Aprobado | — | Aprobado |
+| CP-89 | HU-18 | Movimiento abandonado | Dos asignaciones seguidas sin firmar | La primera no se puede firmar (409 MOVIMIENTO_REEMPLAZADO); historial: PENDIENTE y REEMPLAZADO; la segunda se firma | Aprobado | — | Aprobado |
+| CP-90 | HU-20 | Números de acta con firmas simultáneas | 6 firmas en paralelo | 6 números distintos | Aprobado | — | Aprobado |
+| CP-91 | HU-21 | Devolución | Activo asignado; activo disponible | Disponible → 409; asignado → quien devuelve firma y el activo queda DISPONIBLE sin responsable | Aprobado | — | Aprobado |
+| CP-92 | HU-22, HU-23 | Traslado completo | Itagüí → Rionegro | Salida: EN_TRANSITO sin acta; no se puede asignar en tránsito; aparece en «traslados pendientes»; recepción pendiente de firma; al firmar: DISPONIBLE en Rionegro; segunda recepción 409 | Aprobado | — | Aprobado |
+| CP-93 | HU-22 | Reglas del traslado | Misma sede; activo asignado | 400; 409 REQUIERE_DEVOLUCION | Aprobado | — | Aprobado |
+| CP-94 | HU-24 | Historial por colaborador y en la hoja de vida | Asignación y devolución firmadas | 2 movimientos (más reciente primero), ambos con acta FIRMADA; la hoja de vida los incluye | Aprobado | — | Aprobado |
+| CP-95 | HU-18, HU-20 | Inmutabilidad en la base | UPDATE y DELETE directos por SQL | Excepción «inmutable» en Movimiento y en Acta | Aprobado | — | Aprobado |
+| CP-96 | HU-18 | Permisos | Rol CONSULTA | 403 al asignar, trasladar y firmar | Aprobado | — | Aprobado |
+| CP-97 | HU-25 | Solicitud y aprobación | Técnico solicita; segunda solicitud; técnico intenta aprobar; coordinador aprueba | 201; 409 BAJA_PENDIENTE; 403; activo DADO_DE_BAJA, evento ELIMINAR_LOGICO; ya no se puede rechazar ni volver a solicitar | Aprobado | — | Aprobado |
+| CP-98 | HU-25 | Baja de un activo asignado | Obsolescencia; hurto | 409 REQUIERE_DEVOLUCION; en hurto se aprueba y se registra la devolución automática (SIN_ACTA) con la observación | Aprobado | — | Aprobado |
+| CP-99 | HU-25 | Rechazo y exclusiones | Rechazo sin comentario; con comentario; motivo DEVOLUCION_PROVEEDOR; CONSULTA solicita | 400; RECHAZADA y el activo sigue DISPONIBLE; 400; 403 | Aprobado | — | Aprobado |
+
+### Frontend
+
+| ID | HU | Descripción | Datos | Resultado esperado | Resultado 1.ª ejecución | Corrección aplicada | Resultado final |
+|---|---|---|---|---|---|---|---|
+| CP-100 | HU-24 | Descripción de los movimientos | Los 4 tipos | «Entregado a…», «Devuelto por…», «Origen → destino (en tránsito)», «Recibido en…»; URL del PDF | Aprobado | — | Aprobado |
+
+### Extremo a extremo (Playwright)
+
+| ID | HU | Descripción | Datos | Resultado esperado | Resultado 1.ª ejecución | Corrección aplicada | Resultado final |
+|---|---|---|---|---|---|---|---|
+| E2E-10 | HU-18, HU-19, HU-20, HU-24 | Asignar, firmar con el mouse y descargar el PDF | Colaborador nuevo; portátil nuevo | Nombre y documento prellenados; «Confirmar» deshabilitado sin firma; acta ACT-…; PDF válido; hoja de vida «Asignado» con el acta; historial del colaborador | Aprobado | — | Aprobado |
+| E2E-11 | HU-22, HU-23, HU-19 | Trasladar y recibir en el celular | Itagüí → Rionegro; técnico 2 en Pixel 7 | Activo en tránsito; «Traslados por recibir» en el inicio de campo; recepción; firma con el dedo; activo disponible en Rionegro | **Fallido**: la firma no se registraba y «Confirmar» seguía deshabilitado | Defecto **de la prueba**. Primera hipótesis (incorrecta): en un celular emulado los eventos de mouse no dibujan; se cambió a eventos táctiles reales, y siguió fallando. Causa real, vista en la captura: el recuadro de firma quedaba **fuera de la pantalla** (el formulario del celular es más alto que la vista) y la prueba tocaba coordenadas no visibles. Ahora desplaza el recuadro a la vista antes de firmar, como haría la persona. Dos reintentos no llegaron a ejecutarse por causas ajenas (servidor de pruebas lento y PostgreSQL sin responder un momento) | Aprobado |
+| E2E-12 | HU-25 | Solicitar y aprobar una baja | Impresora de Bello | El técnico solicita y no ve «Aprobar»; el coordinador aprueba; el activo queda dado de baja y sale del listado | Aprobado | — | Aprobado |
