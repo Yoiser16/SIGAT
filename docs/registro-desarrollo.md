@@ -10,7 +10,7 @@ Bitácora del avance por sprint, con métricas reales para el informe de la Prá
 | 2. Etiquetas QR, escaneo, hoja de vida y verificación | 8 | 8 | 25/09/2026 | Terminado y aprobado |
 | 3. Asignaciones, traslados, actas y bajas | 8 | 8 | 25/09/2026 | Terminado y aprobado |
 | 4. Mantenimientos, alertas y arrendamientos | 7 | 7 | 25/09/2026 | Terminado y aprobado |
-| 5. Indicadores, reportes, bitácora y configuración | 7 | 7 | 26/09/2026 | Terminado, pendiente de aprobación |
+| 5. Indicadores, reportes, bitácora y configuración | 7 | 7 | 26/09/2026 | Terminado y aprobado (27/09/2026) |
 | **Total** | **39** | **39** | | |
 
 ---
