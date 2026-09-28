@@ -261,7 +261,7 @@ Así llega el correo resumen (bandeja de pruebas Mailpit):
 - **Verificaciones:** en una sesión cerrada, **Descargar PDF** y **Descargar Excel** entregan el resumen y el detalle de la conciliación con las acciones sugeridas.
 - Cada exportación queda registrada en la bitácora.
 
-## 18. Bitácora
+## 18. Bitácora (Coordinador y Administrador)
 
 **Administración → Bitácora**. Filtre por usuario, entidad, acción y fechas; **Ver detalle** muestra, en una tabla, cada dato con su valor anterior y el nuevo. La bitácora es de solo lectura: nadie puede editarla ni borrarla.
 
