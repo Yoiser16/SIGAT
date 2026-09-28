@@ -1,0 +1,61 @@
+{
+  "importacionId": "a2965ddd-c8de-4372-9043-c1ce06145045",
+  "archivo": "inventario_ti_2025.xlsx",
+  "fecha": "2026-09-25T15:46:05.672Z",
+  "filasLeidas": 445,
+  "duplicadasDescartadas": 9,
+  "yaExistentesDescartadas": 0,
+  "invalidasDescartadas": 0,
+  "importadas": 436,
+  "marcadasRevision": 23,
+  "conResponsable": 278,
+  "sinResponsable": 158,
+  "porCategoria": {
+    "ESC": {
+      "cantidad": 118,
+      "desde": "ALT-ESC-0001",
+      "hasta": "ALT-ESC-0118"
+    },
+    "POR": {
+      "cantidad": 64,
+      "desde": "ALT-POR-0001",
+      "hasta": "ALT-POR-0064"
+    },
+    "TAB": {
+      "cantidad": 96,
+      "desde": "ALT-TAB-0001",
+      "hasta": "ALT-TAB-0096"
+    },
+    "TER": {
+      "cantidad": 58,
+      "desde": "ALT-TER-0001",
+      "hasta": "ALT-TER-0058"
+    },
+    "IMP": {
+      "cantidad": 42,
+      "desde": "ALT-IMP-0001",
+      "hasta": "ALT-IMP-0042"
+    },
+    "RED": {
+      "cantidad": 34,
+      "desde": "ALT-RED-0001",
+      "hasta": "ALT-RED-0034"
+    },
+    "SRV": {
+      "cantidad": 6,
+      "desde": "ALT-SRV-0001",
+      "hasta": "ALT-SRV-0006"
+    },
+    "RES": {
+      "cantidad": 18,
+      "desde": "ALT-RES-0001",
+      "hasta": "ALT-RES-0018"
+    }
+  },
+  "porSede": {
+    "BEL": 46,
+    "ITA": 262,
+    "RIO": 82,
+    "ENV": 46
+  }
+}

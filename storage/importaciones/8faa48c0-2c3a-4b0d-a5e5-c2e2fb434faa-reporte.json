@@ -1,0 +1,50 @@
+{
+  "importacionId": "8faa48c0-2c3a-4b0d-a5e5-c2e2fb434faa",
+  "archivo": "inventario_ti_2025.xlsx",
+  "fecha": "2026-09-25T22:48:08.284Z",
+  "filasLeidas": 445,
+  "duplicadasDescartadas": 9,
+  "yaExistentesDescartadas": 413,
+  "invalidasDescartadas": 0,
+  "importadas": 23,
+  "marcadasRevision": 23,
+  "conResponsable": 15,
+  "sinResponsable": 8,
+  "porCategoria": {
+    "ESC": {
+      "cantidad": 7,
+      "desde": "ALT-ESC-0119",
+      "hasta": "ALT-ESC-0125"
+    },
+    "TAB": {
+      "cantidad": 7,
+      "desde": "ALT-TAB-0097",
+      "hasta": "ALT-TAB-0103"
+    },
+    "TER": {
+      "cantidad": 2,
+      "desde": "ALT-TER-0059",
+      "hasta": "ALT-TER-0060"
+    },
+    "IMP": {
+      "cantidad": 4,
+      "desde": "ALT-IMP-0043",
+      "hasta": "ALT-IMP-0046"
+    },
+    "RED": {
+      "cantidad": 1,
+      "desde": "ALT-RED-0035",
+      "hasta": "ALT-RED-0035"
+    },
+    "POR": {
+      "cantidad": 2,
+      "desde": "ALT-POR-0066",
+      "hasta": "ALT-POR-0067"
+    }
+  },
+  "porSede": {
+    "RIO": 5,
+    "ITA": 13,
+    "ENV": 5
+  }
+}

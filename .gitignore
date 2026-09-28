@@ -4,8 +4,6 @@ coverage/
 .env
 .env.test
 .env.local
-storage/*
-!storage/.gitkeep
 backend/src/generated/
 frontend/dev-dist/
 playwright-report/
