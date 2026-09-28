@@ -232,6 +232,10 @@ Los traslados que llevan más de 3 días en tránsito se resaltan en rojo.
 
 ![Notificaciones](capturas/notificaciones.png)
 
+Así llega el correo resumen (bandeja de pruebas Mailpit):
+
+![Correo de alertas](capturas/correo-alertas-mailpit.png)
+
 ## 15. Contratos de arrendamiento y proveedores (Coordinador y Administrador; los demás consultan)
 
 1. **Proveedores:** **Inventario → Contratos y proveedores → Proveedores** → **Nuevo proveedor** (NIT con dígito de verificación, razón social, contacto, correo y teléfono).

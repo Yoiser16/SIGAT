@@ -465,7 +465,7 @@ A pedido del usuario se hizo una revisión completa: ejecución de todas las pru
 **Resultado de la revisión:** lint sin errores; `npm run build` del backend correcto; backend **108/108**, frontend **15/15** y E2E **18/18** (16,9 min). Total acumulado: **141 casos, todos aprobados**.
 
 **Pendientes que no dependen del código:**
-- La captura del correo de alertas en Mailpit (§13): hay que instalar Mailpit (README §8), pulsar «Ejecutar revisión de alertas ahora» y tomar la captura en http://localhost:8025.
+- ~~La captura del correo de alertas en Mailpit (§13)~~: **hecha el 27/09/2026.** Con Mailpit en ejecución y SIGAT en desarrollo, la revisión manual envió el correo «SIGAT · Alertas del 27/09/2026 (6 pendientes)» a los 3 destinatarios (`correo.enviado = true`, 3 notificaciones). Captura: `docs/capturas/correo-alertas-mailpit.png`.
 - RNF-05: probar el escaneo en un iPhone con Safari.
 - La medición del «tiempo para ubicar un equipo» en la prueba piloto (con cronómetro).
 - Decidir si la bitácora queda para todos los roles o solo para coordinador y administrador (cambio de la Tabla 7).
