@@ -498,7 +498,11 @@ export async function confirmarImportacion(
         });
 
         await tx.activo.createMany({ data: activos });
-        await programarPreventivosFaltantes(tx); // HU-26: primer preventivo de cada activo
+        // HU-26: primer preventivo de cada activo importado.
+        await programarPreventivosFaltantes(
+          tx,
+          activos.map((a) => a.id),
+        );
         await tx.eventoAuditoria.createMany({
           data: activos.map((a) => ({
             usuarioId: ctx.usuarioId,

@@ -211,7 +211,8 @@ rutasActivos.post('/', requierePermiso('activos:editar'), async (req, res) => {
       entidadId: creado.id,
       nuevos: registro,
     });
-    await programarPreventivosFaltantes(tx); // HU-26
+    // HU-26: solo el activo nuevo (recorrer todo el inventario alargaba la transacción).
+    await programarPreventivosFaltantes(tx, [creado.id]);
     return creado;
   });
   res.status(201).json(activo);

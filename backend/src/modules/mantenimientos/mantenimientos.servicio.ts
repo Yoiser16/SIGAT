@@ -68,9 +68,15 @@ export const incluirMantenimiento = {
  * HU-26: garantiza que cada activo vigente con frecuencia definida tenga un
  * preventivo programado. Devuelve cuántos se crearon. Es idempotente.
  */
-export async function programarPreventivosFaltantes(db: Db = prisma): Promise<number> {
+export async function programarPreventivosFaltantes(
+  db: Db = prisma,
+  /** Solo estos activos (al registrar o importar); sin lista, todo el inventario. */
+  soloActivos?: string[],
+): Promise<number> {
+  if (soloActivos && !soloActivos.length) return 0;
   const activos = await db.activo.findMany({
     where: {
+      id: soloActivos ? { in: soloActivos } : undefined,
       estado: { notIn: ESTADOS_RETIRADOS },
       categoria: { frecuenciaMantenimientoDias: { not: null } },
       mantenimientos: { none: { tipo: 'PREVENTIVO', estado: 'PROGRAMADO' } },
