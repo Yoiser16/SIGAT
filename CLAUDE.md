@@ -53,7 +53,7 @@ frontend/src/ api/ (cliente, tipos), components/, hooks/, lib/, pages/ (admin/, 
 frontend/e2e/ Playwright
 data/legacy/inventario_ti_2025.xlsx (generado, determinista)
 docs/ registro-desarrollo.md, casos-de-prueba.md, manual-tecnico.md, manual-usuario.md, capturas/
-storage/ (ignorado en git: importaciones, luego actas y firmas)
+storage/ (versionado: actas, firmas, correos e importaciones de prueba del caso académico)
 ```
 
 ## Convenciones de código

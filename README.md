@@ -239,7 +239,7 @@ backend/    API REST (Express + Prisma). Ver docs/manual-tecnico.md
 frontend/   Aplicación web React (escritorio /admin; campo /campo desde el Sprint 2)
 data/       Archivo heredado generado
 docs/       Manuales, casos de prueba, registro de desarrollo y capturas
-storage/    Archivos generados por el sistema (no se versiona)
+storage/    Archivos generados por el sistema (se versionan: son datos de prueba del caso académico)
 ```
 
 ## 11. Documentación
