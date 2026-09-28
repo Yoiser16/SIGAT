@@ -87,7 +87,7 @@ export default function App() {
         <Route path="contratos/:id" element={con('activos:ver', <ContratoDetalle />)} />
         <Route path="proveedores" element={con('activos:ver', <Proveedores />)} />
         <Route path="tablero" element={con('tablero:ver', <Tablero />)} />
-        <Route path="bitacora" element={con('tablero:ver', <Bitacora />)} />
+        <Route path="bitacora" element={con('auditoria:ver', <Bitacora />)} />
         <Route path="parametros" element={con('parametros:editar', <Parametros />)} />
         <Route path="colaboradores/:id" element={con('catalogos:ver', <ColaboradorDetalle />)} />
         <Route path="sedes" element={con('catalogos:ver', <Sedes />)} />

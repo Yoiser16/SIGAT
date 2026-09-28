@@ -16,12 +16,20 @@ describe('HU-37 Bitácora y HU-39 Parámetros', () => {
       });
   });
 
-  it('CP-118 [HU-37] La bitácora se consulta con filtros por usuario, entidad, acción y fechas, en solo lectura', async () => {
+  it('CP-118 [HU-37] La bitácora se consulta con filtros por usuario, entidad, acción y fechas, solo para coordinador y administrador', async () => {
     const coordinador = await sesionDe('COORDINADOR');
     const admin = await prisma.usuario.findUniqueOrThrow({
       where: { correo: 'admin@altovalle.co' },
     });
     await sesionDe('ADMIN'); // garantiza al menos un inicio de sesión del administrador
+    // Eventos propios: la prueba no depende de lo que hayan registrado otras.
+    await prisma.eventoAuditoria.createMany({
+      data: Array.from({ length: 5 }, (_, i) => ({
+        accion: 'CREAR',
+        entidad: 'PruebaBitacora',
+        entidadId: `evento-${i}`,
+      })),
+    });
 
     const todo = await api().get('/api/auditoria?tamano=5').set('Cookie', coordinador);
     expect(todo.status).toBe(200);
@@ -56,15 +64,14 @@ describe('HU-37 Bitácora y HU-39 Parámetros', () => {
       .get('/api/auditoria/opciones')
       .set('Cookie', await sesionDe('ADMIN'));
     expect(opciones.body.acciones).toContain('INICIAR_SESION');
-    expect(opciones.body.entidades).toContain('Activo');
+    expect(opciones.body.entidades).toEqual(expect.arrayContaining(['PruebaBitacora', 'Usuario']));
 
-    // Permiso «Consultar tablero y reportes» de la Tabla 7: todos los roles leen la bitácora,
-    // pero no existe ninguna ruta para editarla ni borrarla.
+    // Tabla 7: solo ADMIN y COORDINADOR consultan la bitácora; nadie la edita ni la borra.
     for (const rol of ['TECNICO', 'CONSULTA'] as const) {
       const cookie = await sesionDe(rol);
-      expect((await api().get('/api/auditoria?tamano=1').set('Cookie', cookie)).status).toBe(200);
-      expect((await api().delete('/api/auditoria').set('Cookie', cookie)).status).toBe(404);
+      expect((await api().get('/api/auditoria?tamano=1').set('Cookie', cookie)).status).toBe(403);
     }
+    expect((await api().delete('/api/auditoria').set('Cookie', coordinador)).status).toBe(404);
     expect((await api().get('/api/auditoria')).status).toBe(401);
     expect(
       (

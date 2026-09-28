@@ -280,6 +280,7 @@ Filtrables por sede y rango de fechas; cada uno se muestra junto a su **línea b
 | Ejecutar verificaciones de inventario | Sí | Sí | Sí | No |
 | Autorizar bajas de activos | Sí | Sí | No | No |
 | Consultar tablero y reportes | Sí | Sí | Sí | Sí |
+| Consultar la bitácora de auditoría | Sí | Sí | No | No |
 
 Además: TECNICO puede *solicitar* bajas; CONSULTA puede ver activos y hojas de vida en modo lectura; solo ADMIN edita parámetros y catálogos de sedes/categorías. Implementar los permisos **en el backend** (middleware por ruta) y reflejarlos en el frontend (ocultar acciones no permitidas).
 

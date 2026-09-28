@@ -46,7 +46,7 @@ const SECCIONES: { titulo?: string; enlaces: Enlace[] }[] = [
     enlaces: [
       { a: '/admin/usuarios', texto: 'Usuarios', permiso: 'usuarios:gestionar' },
       { a: '/admin/parametros', texto: 'Parámetros', permiso: 'parametros:editar' },
-      { a: '/admin/bitacora', texto: 'Bitácora', permiso: 'tablero:ver' },
+      { a: '/admin/bitacora', texto: 'Bitácora', permiso: 'auditoria:ver' },
     ],
   },
 ];

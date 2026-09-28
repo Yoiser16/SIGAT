@@ -25,7 +25,8 @@ export type Permiso =
   | 'catalogos:ver'
   | 'catalogos:administrar'
   | 'colaboradores:gestionar'
-  | 'parametros:editar';
+  | 'parametros:editar'
+  | 'auditoria:ver';
 
 export interface Perfil {
   id: string;

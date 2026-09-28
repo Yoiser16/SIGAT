@@ -28,6 +28,7 @@ const TABLA_7: [string, Permiso, Rol[]][] = [
   ],
   ['Autorizar bajas de activos', 'bajas:autorizar', ['ADMIN', 'COORDINADOR']],
   ['Consultar tablero y reportes', 'tablero:ver', ROLES],
+  ['Consultar la bitácora de auditoría', 'auditoria:ver', ['ADMIN', 'COORDINADOR']],
   // Reglas adicionales de §6
   ['Solicitar bajas', 'bajas:solicitar', ['ADMIN', 'COORDINADOR', 'TECNICO']],
   ['Ver activos y hojas de vida', 'activos:ver', ROLES],
@@ -42,7 +43,7 @@ describe('RF-01 Matriz de permisos por rol', () => {
         expect(rolTienePermiso(rol, permiso), `${accion} / ${rol}`).toBe(permitidos.includes(rol));
       }
     }
-    expect(Object.keys(MATRIZ_PERMISOS)).toHaveLength(15);
+    expect(Object.keys(MATRIZ_PERMISOS)).toHaveLength(16);
   });
 
   it('CP-16 [HU-01] cada endpoint del Sprint 1 aplica el permiso correcto a los 4 roles', async () => {

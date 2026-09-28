@@ -37,8 +37,7 @@ export const etiquetasSprint5 = [
   },
   {
     name: 'Bitácora',
-    description:
-      'HU-37 (RF-13) — consulta de solo lectura (permiso «Consultar tablero y reportes»)',
+    description: 'HU-37 (RF-13) — solo lectura; ADMIN y COORDINADOR',
   },
   { name: 'Parámetros', description: 'HU-39 (RF-09) — solo ADMIN' },
 ];

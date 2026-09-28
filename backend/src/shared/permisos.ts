@@ -25,6 +25,7 @@ export const MATRIZ_PERMISOS = {
   'catalogos:administrar': ['ADMIN'], // sedes, áreas y categorías
   'colaboradores:gestionar': OPERATIVOS,
   'parametros:editar': ['ADMIN'],
+  'auditoria:ver': GESTION, // consultar la bitácora (fila agregada a la Tabla 7 el 27/09/2026)
 } as const satisfies Record<string, readonly Rol[]>;
 
 export type Permiso = keyof typeof MATRIZ_PERMISOS;

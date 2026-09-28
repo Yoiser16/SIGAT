@@ -1,7 +1,7 @@
 /**
  * HU-37 (RF-13): consulta de la bitácora con filtros (usuario, entidad, acción,
  * fechas y registro). Solo lectura: la bitácora no se edita ni se borra.
- * Permiso: «Consultar tablero y reportes» de la Tabla 7 (todos los roles).
+ * Permiso: «Consultar la bitácora de auditoría» de la Tabla 7 (ADMIN y COORDINADOR).
  */
 import { Router } from 'express';
 import type { Prisma } from '../../generated/prisma/client.js';
@@ -11,7 +11,7 @@ import { requierePermiso, requiereSesion } from '../../shared/sesion.js';
 import { fechaIso, paginacion, uuid, z } from '../../shared/validar.js';
 
 export const rutasAuditoria = Router();
-rutasAuditoria.use(requiereSesion, requierePermiso('tablero:ver'));
+rutasAuditoria.use(requiereSesion, requierePermiso('auditoria:ver'));
 
 const DIA_MS = 86_400_000;
 
